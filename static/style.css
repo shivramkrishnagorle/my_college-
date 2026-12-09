@@ -119,3 +119,24 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{t
 .cnt{color:#fff;font-size:15px;margin:0 6px}
 #c-rows td{padding:6px 10px}
 @media(max-width:1000px){#view-consent{grid-template-columns:1fr!important}#view-consent .card{grid-column:auto!important}}
+
+/* eDEX-UI style system monitor panel (page 2) */
+.sysmon{display:grid;grid-template-columns:200px 1fr 220px;gap:14px}
+.sysmon .sm-col{display:flex;flex-direction:column;gap:14px}
+.sm-block{border:1px solid rgba(32,221,245,.25);border-radius:10px;padding:10px 12px;background:rgba(5,22,34,.5)}
+.sm-block h3{margin:0 0 8px;font-size:10px;letter-spacing:.12em;color:var(--mu);font-weight:700}
+.sm-clock{font-size:26px;color:var(--cy);font-weight:300;letter-spacing:.05em}
+.sm-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--mu)}
+.sm-row b{color:#e6f7fb;font-weight:600}
+.sm-core{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--mu);margin:4px 0}
+.sm-core .bar{flex:1;margin:0}
+.sm-term{font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
+.sm-term b{color:var(--cy)}
+.sm-ptable{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.sm-ptable th,.sm-ptable td{padding:3px 8px;text-align:left;border-bottom:1px solid #0f2c3a;white-space:nowrap}
+.sm-ptable th{color:var(--cy);font-weight:600}
+.sm-ptable td:nth-child(3),.sm-ptable td:nth-child(4){color:var(--cy)}
+.sm-net{display:flex;justify-content:space-between;font-size:11px;margin:6px 0}
+.sm-netgraph{height:70px}
+.sm-unavailable{font-size:11px;color:var(--mu);text-align:center;padding:30px 10px}
+@media(max-width:1000px){.sysmon{grid-template-columns:1fr}}

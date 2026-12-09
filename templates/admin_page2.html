@@ -4,6 +4,23 @@
 <header class="top p2"><img src="/static/icon.png"><div><b>AURA ADMIN</b><div class="mu">QR SECURITY AUDIT</div></div>
  <nav><b>PAGE 2</b></nav><div id="clock"></div></header>
 <div class="two">
+ <div class="card wide"><h2 style="font-size:13px">SYSTEM MONITOR <span class="mu">&#9679; SERVER</span></h2>
+  <div class="sysmon" id="sysmon">
+   <div class="sm-col">
+    <div class="sm-block"><div class="sm-clock" id="sm-clock">--:--:--</div><div class="mu" id="sm-uptime">uptime --</div></div>
+    <div class="sm-block"><h3>CPU USAGE</h3><div id="sm-cores"></div></div>
+    <div class="sm-block"><h3>MEMORY</h3><div class="bar"><i id="sm-mem-bar" style="width:0%"></i></div><div class="mu" id="sm-mem-txt">-- / -- GB</div></div>
+   </div>
+   <div class="sm-block sm-term">
+    <div id="sm-summary">Waiting for server stats&hellip;</div>
+    <table class="sm-ptable"><thead><tr><th>PID</th><th>NAME</th><th>%CPU</th><th>%MEM</th></tr></thead><tbody id="sm-procs"></tbody></table>
+   </div>
+   <div class="sm-col">
+    <div class="sm-block"><h3>NETWORK</h3><div class="sm-net"><span>UP</span><b id="sm-up">0.00 MB/s</b></div><div class="sm-net"><span>DOWN</span><b id="sm-down">0.00 MB/s</b></div><canvas class="sm-netgraph" id="sm-netgraph"></canvas></div>
+    <div class="sm-block"><h3>PROCESSES</h3><div class="sm-row"><span>TOTAL</span><b id="sm-pids">--</b></div></div>
+   </div>
+  </div>
+ </div>
  <div class="card wide"><h2 style="font-size:13px">DEVICE GRID <span class="mu">LATEST 12</span></h2><div class="tiles" id="tiles"></div></div>
  <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th></tr></thead><tbody id="rows"></tbody></table></div></div>
  <div class="card"><h2 style="font-size:13px">AUDIT LOG <span class="mu">&#9679; LIVE</span></h2><div class="list" id="events" style="max-height:320px"></div></div>
@@ -22,6 +39,34 @@ async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){r
  put("rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td></tr>`).join(""));
  put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<span class="mu">No events yet</span>')}
 poll();setInterval(poll,2000);
+
+const netHist=[];
+const ng=$("sm-netgraph"); const ngx=ng?ng.getContext("2d"):null;
+function drawNet(){
+ if(!ngx)return; const w=ng.width=ng.clientWidth,h=ng.height=ng.clientHeight;
+ ngx.clearRect(0,0,w,h); if(netHist.length<2)return;
+ const max=Math.max(1,...netHist.map(p=>Math.max(p.u,p.d)));
+ const step=w/(netHist.length-1);
+ const line=(key,color)=>{ngx.beginPath();ngx.strokeStyle=color;ngx.lineWidth=1.5;
+  netHist.forEach((p,i)=>{const x=i*step,y=h-(p[key]/max)*h*.9-2;i?ngx.lineTo(x,y):ngx.moveTo(x,y)});ngx.stroke()};
+ line("u","#20ddf5"); line("d","#ff2a2a");
+}
+async function pollSysmon(){
+ let res; try{res=await fetch("/api/admin/sysmon")}catch(e){return}
+ if(!res.ok)return; const d=await res.json();
+ if(!d.available){$("sm-summary").innerHTML='<div class="sm-unavailable">Install <b>psutil</b> on the server to enable live system stats.</div>';return}
+ $("sm-clock").textContent=new Date().toLocaleTimeString("en-GB");
+ const up=d.uptime,hh=String(Math.floor(up/3600)).padStart(2,"0"),mm=String(Math.floor(up%3600/60)).padStart(2,"0"),ss=String(up%60).padStart(2,"0");
+ $("sm-uptime").textContent=`uptime ${hh}:${mm}:${ss}`;
+ put("sm-cores",d.cores.map((c,i)=>`<div class="sm-core">#${i+1}<div class="bar"><i style="width:${c}%"></i></div>${c.toFixed(0)}%</div>`).join(""));
+ $("sm-mem-bar").style.width=d.mem_percent+"%";
+ $("sm-mem-txt").textContent=`${d.mem_used_gb} / ${d.mem_total_gb} GB (${d.mem_percent}%)`;
+ $("sm-summary").innerHTML=`CPU avg <b>${d.cpu_avg}%</b> &middot; MEM <b>${d.mem_percent}%</b> &middot; Processes: <b>${d.pids}</b> total`;
+ put("sm-procs",d.procs.map(p=>`<tr><td>${p.pid}</td><td>${esc(p.name)}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`).join(""));
+ $("sm-up").textContent=d.net_up.toFixed(2)+" MB/s"; $("sm-down").textContent=d.net_down.toFixed(2)+" MB/s"; $("sm-pids").textContent=d.pids;
+ netHist.push({u:d.net_up,d:d.net_down}); if(netHist.length>40)netHist.shift(); drawNet();
+}
+pollSysmon();setInterval(pollSysmon,2000);
 const ROWS=["Escape 1 2 3 4 5 6 7 8 9 0 - = Backspace","Tab q w e r t y u i o p [ ] \\","CapsLock a s d f g h j k l ; ' Enter","Shift z x c v b n m , . / Shift","Control Alt Space Alt Control"];
 const NAME={Escape:"ESC",Backspace:"BACK",Tab:"TAB",CapsLock:"CAPS",Enter:"ENTER",Shift:"SHIFT",Control:"CTRL",Alt:"ALT",Space:""};
 ROWS.forEach(r=>{const row=document.createElement("div");r.split(" ").forEach(k=>{const e=document.createElement("span");e.dataset.k=k.toLowerCase();e.textContent=NAME[k]??k.toUpperCase();if(k.length>1)e.className=k==="Space"?"space":"long";row.append(e)});$("kb").append(row)});

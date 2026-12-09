@@ -2,6 +2,10 @@
 import io, os, secrets, threading, time
 from functools import wraps
 from flask import Flask, jsonify, request, send_file, session, render_template
+try:
+    import psutil
+except ImportError:
+    psutil = None  # /api/admin/sysmon reports unavailable if the host lacks it
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)  # set SECRET_KEY for a stable key across restarts
@@ -169,6 +173,44 @@ def clear_logs():
     with LOCK:
         EVENTS.clear()
     return jsonify(ok=True)
+
+
+_NET_PREV = {"t": 0.0, "sent": 0, "recv": 0}
+_PROCS = {}  # pid -> psutil.Process, kept alive across polls so cpu_percent() reads a real delta
+
+
+def _top_procs():
+    current = {p.pid: p for p in psutil.process_iter()}
+    for pid, p in current.items():
+        if pid not in _PROCS:
+            try: p.cpu_percent(None)  # prime the first reading; it'll read real on the next poll
+            except Exception: pass
+    _PROCS.clear(); _PROCS.update(current)
+    rows = []
+    for pid, p in list(_PROCS.items()):
+        try: rows.append({"pid": pid, "name": p.name()[:22], "cpu": round(p.cpu_percent(None), 1), "mem": round(p.memory_percent(), 1)})
+        except Exception: continue
+    rows.sort(key=lambda r: r["cpu"], reverse=True)
+    return rows[:12]
+
+
+@app.get("/api/admin/sysmon")
+@admin_only
+def sysmon():
+    if psutil is None:
+        return jsonify(available=False)
+    vm = psutil.virtual_memory()
+    cores = psutil.cpu_percent(percpu=True)
+    now, net, prev = time.time(), psutil.net_io_counters(), _NET_PREV
+    dt = now - prev["t"]
+    up = max((net.bytes_sent - prev["sent"]) / dt / 1e6, 0) if prev["t"] and dt > 0 else 0
+    down = max((net.bytes_recv - prev["recv"]) / dt / 1e6, 0) if prev["t"] and dt > 0 else 0
+    _NET_PREV.update(t=now, sent=net.bytes_sent, recv=net.bytes_recv)
+    return jsonify(available=True, cores=[round(c, 1) for c in cores],
+                    cpu_avg=round(sum(cores) / len(cores), 1) if cores else 0,
+                    mem_percent=round(vm.percent, 1), mem_used_gb=round(vm.used / 1e9, 2), mem_total_gb=round(vm.total / 1e9, 2),
+                    procs=_top_procs(), net_up=round(up, 2), net_down=round(down, 2),
+                    uptime=int(now - psutil.boot_time()), pids=len(psutil.pids()))
 
 
 @app.get("/api/admin/qr")
