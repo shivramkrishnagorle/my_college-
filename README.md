@@ -1,4 +1,5 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
 # QR Security Audit - Web Edition
 
 ## Starting the app (Windows)
@@ -26,3 +27,6 @@ Set these environment variables: `ADMIN_PASSWORD`, `SECRET_KEY`, `COOKIE_SECURE=
 =======
 # my_college-
 >>>>>>> 845e146c35b1e7d79f2f0febd626cb18944d0b09
+=======
+# my_college-
+>>>>>>> ab947b81cc593824f8d8fcdbd717b857c70d57ea
