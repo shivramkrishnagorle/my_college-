@@ -128,15 +128,40 @@ table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{t
 .sm-clock{font-size:26px;color:var(--cy);font-weight:300;letter-spacing:.05em}
 .sm-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--mu)}
 .sm-row b{color:#e6f7fb;font-weight:600}
-.sm-core{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--mu);margin:4px 0}
-.sm-core .bar{flex:1;margin:0}
 .sm-term{font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word}
 .sm-term b{color:var(--cy)}
 .sm-ptable{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
 .sm-ptable th,.sm-ptable td{padding:3px 8px;text-align:left;border-bottom:1px solid #0f2c3a;white-space:nowrap}
 .sm-ptable th{color:var(--cy);font-weight:600}
-.sm-ptable td:nth-child(3),.sm-ptable td:nth-child(4){color:var(--cy)}
+.sm-ptable td:nth-child(6){color:var(--cy)}
 .sm-net{display:flex;justify-content:space-between;font-size:11px;margin:6px 0}
-.sm-netgraph{height:70px}
-.sm-unavailable{font-size:11px;color:var(--mu);text-align:center;padding:30px 10px}
 @media(max-width:1000px){.sysmon{grid-template-columns:1fr}}
+
+/* Network status / world view / traffic (page 2) */
+.netstat{display:grid;grid-template-columns:200px 1fr 260px;gap:14px}
+.ns-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;color:var(--mu)}
+.ns-row b{color:#e6f7fb}
+.ns-row b.ok{color:var(--cy);text-shadow:0 0 8px var(--cy)}
+.world-wrap canvas{width:100%;height:170px;display:block}
+.traffic-wrap canvas{width:100%;height:170px;display:block}
+.traffic-legend{display:flex;gap:16px;font-size:10px;color:var(--mu);margin-top:4px}
+.traffic-legend span{display:inline-flex;align-items:center;gap:5px}
+.traffic-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+/* Filesystem browser (page 2) */
+.fs-crumbs{font-size:11px;color:var(--mu);margin-bottom:10px;word-break:break-all}
+.fs-crumbs span{cursor:pointer}
+.fs-crumbs span:hover{color:var(--cy)}
+.fs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:14px;max-height:280px;overflow:auto}
+.fs-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:8px 4px;border-radius:8px;transition:.15s}
+.fs-item:hover{background:rgba(32,221,245,.08)}
+.fs-item svg{width:40px;height:32px}
+.fs-item .fs-name{font-size:10px;color:var(--mu);text-align:center;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fs-bar-wrap{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;color:var(--mu)}
+.fs-bar-wrap .bar{flex:1;margin:0}
+
+/* Filesystem + Keyboard merged card */
+.fskb{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+.fskb-fs{border-right:1px solid rgba(32,221,245,.18);padding-right:22px}
+.fskb-fs .fs-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));max-height:none}
+@media(max-width:900px){.fskb{grid-template-columns:1fr}.fskb-fs{border-right:none;border-bottom:1px solid rgba(32,221,245,.18);padding-right:0;padding-bottom:18px}}

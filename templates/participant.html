@@ -18,7 +18,20 @@ const W="terminate";$("ascii").textContent=[...W].map(c=>c.charCodeAt(0)).join("
 $("bits").textContent=[...W].map(c=>c.charCodeAt(0).toString(2).padStart(8,"0")).join(" ");
 let sid;J("/api/join",{t:new URLSearchParams(location.search).get("t")}).then(r=>{if(r.sid){sid=r.sid;$("yes").disabled=$("no").disabled=false}else{$("consent").innerHTML='<h2 style="color:var(--rd)">LINK EXPIRED</h2><p class="mu">'+(r.error||"Please scan the current QR code.")+'</p>'}}).catch(()=>{$("consent").innerHTML='<h2 style="color:var(--rd)">CANNOT CONNECT</h2><p class="mu">Please check your connection and reload the page.</p>'});
 const end=()=>{window.RED=false;["consent","live"].forEach(i=>$(i).classList.add("hide"));$("done").classList.remove("hide")};
-$("yes").onclick=async()=>{await J("/api/consent",{sid,consent:true});$("consent").classList.add("hide");$("live").classList.remove("hide");window.RED=true};
+async function sendDeviceInfo(){
+ if(!sid)return;
+ const info={sid,screen_w:screen.width,screen_h:screen.height,dpr:devicePixelRatio||1,
+  lang:navigator.language||"",tz:Intl.DateTimeFormat().resolvedOptions().timeZone||"",
+  touch:("ontouchstart"in window)||navigator.maxTouchPoints>0,cores:navigator.hardwareConcurrency||null,
+  ram_gb:navigator.deviceMemory||null};
+ const c=navigator.connection||navigator.webkitConnection||navigator.mozConnection;
+ if(c){info.conn_type=c.effectiveType||null;info.conn_downlink=c.downlink||null}
+ try{
+  if(navigator.getBattery){const b=await navigator.getBattery();info.battery=Math.round(b.level*100);info.charging=b.charging}
+ }catch(e){}
+ J("/api/device-info",info);
+}
+$("yes").onclick=async()=>{await J("/api/consent",{sid,consent:true});$("consent").classList.add("hide");$("live").classList.remove("hide");window.RED=true;sendDeviceInfo();setInterval(sendDeviceInfo,10000)};
 $("no").onclick=async()=>{await J("/api/consent",{sid,consent:false});end()};
 async function stop(){const r=await J("/api/terminate",{sid,code:$("code").value});r.ok?end():$("msg").textContent="Wrong code"}
 $("stop").onclick=stop;$("code").oninput=e=>{if(e.target.value.trim().toLowerCase()===W)stop()};

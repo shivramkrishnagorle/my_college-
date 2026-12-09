@@ -1,11 +1,8 @@
 """QR Security Audit System - Flask backend. Run: python app.py"""
-import io, os, secrets, threading, time
+import io, os, secrets, shutil, threading, time
 from functools import wraps
 from flask import Flask, jsonify, request, send_file, session, render_template
-try:
-    import psutil
-except ImportError:
-    psutil = None  # /api/admin/sysmon reports unavailable if the host lacks it
+import re
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)  # set SECRET_KEY for a stable key across restarts
@@ -64,6 +61,30 @@ def body():
     return request.get_json(silent=True) or {}
 
 
+TRAFFIC_LOCK = threading.Lock()
+TRAFFIC = {"in": 0, "out": 0}  # cumulative bytes actually sent/received by this app (its visitors' traffic, not the host's)
+
+
+@app.before_request
+def _count_bytes_in():
+    with TRAFFIC_LOCK:
+        TRAFFIC["in"] += request.content_length or 0
+
+
+@app.after_request
+def _count_bytes_out(resp):
+    with TRAFFIC_LOCK:
+        TRAFFIC["out"] += resp.calculate_content_length() or 0
+    return resp
+
+
+@app.get("/api/admin/traffic")
+@admin_only
+def traffic():
+    with TRAFFIC_LOCK:
+        return jsonify(bytes_in=TRAFFIC["in"], bytes_out=TRAFFIC["out"])
+
+
 @app.get("/")
 def participant(): return render_template("participant.html")
 
@@ -88,7 +109,7 @@ def join():
             return jsonify(error="This link has expired. Please scan the current QR code."), 403
         sid = secrets.token_hex(4)
         SESSIONS[sid] = dict(id=sid, joined=time.strftime("%H:%M:%S"), consent=None, consent_at=None, active=True,
-                             ua=request.headers.get("User-Agent", "")[:60])
+                             ua=request.headers.get("User-Agent", "")[:220])
         if t and secrets.compare_digest(str(t), QR_TOKEN):
             log(f"Device {sid} joined via QR"); PREV_TOKEN, QR_TOKEN = QR_TOKEN, secrets.token_urlsafe(6)
         else:
@@ -144,6 +165,8 @@ def stats():
     with LOCK:
         v = [dict(s) for s in SESSIONS.values()]; events = EVENTS[:30]; token = QR_TOKEN
         consent_events = [e for e in EVENTS if "consent" in e["m"]][:20]
+    for s in v:
+        s["os"], s["browser"], s["device_type"] = parse_ua(s.get("ua", ""))
     return jsonify(devices=len(v), sessions=sum(s["active"] for s in v),
                    submissions=sum(s["consent"] is not None for s in v),
                    consents=sum(s["consent"] is True for s in v), qr=token, link=join_link(),
@@ -175,42 +198,83 @@ def clear_logs():
     return jsonify(ok=True)
 
 
-_NET_PREV = {"t": 0.0, "sent": 0, "recv": 0}
-_PROCS = {}  # pid -> psutil.Process, kept alive across polls so cpu_percent() reads a real delta
+def parse_ua(ua):
+    """Best-effort OS/browser/device-type label from a User-Agent string, no external deps."""
+    ua = ua or ""
+    if re.search(r"iPhone", ua): os_name = "iOS (iPhone)"
+    elif re.search(r"iPad", ua): os_name = "iOS (iPad)"
+    elif re.search(r"Android", ua):
+        m = re.search(r"Android (\d+(\.\d+)?)", ua); os_name = f"Android {m.group(1)}" if m else "Android"
+    elif re.search(r"Windows NT 10", ua): os_name = "Windows 10/11"
+    elif re.search(r"Windows", ua): os_name = "Windows"
+    elif re.search(r"Mac OS X", ua): os_name = "macOS"
+    elif re.search(r"Linux", ua): os_name = "Linux"
+    else: os_name = "Unknown OS"
+    if re.search(r"Edg/", ua): browser = "Edge"
+    elif re.search(r"OPR/|Opera", ua): browser = "Opera"
+    elif re.search(r"SamsungBrowser", ua): browser = "Samsung Internet"
+    elif re.search(r"CriOS", ua): browser = "Chrome (iOS)"
+    elif re.search(r"FxiOS", ua): browser = "Firefox (iOS)"
+    elif re.search(r"Firefox/", ua): browser = "Firefox"
+    elif re.search(r"Chrome/", ua): browser = "Chrome"
+    elif re.search(r"Safari/", ua) and "Chrome" not in ua: browser = "Safari"
+    else: browser = "Unknown"
+    device = "Mobile" if re.search(r"Mobi|Android|iPhone", ua) else ("Tablet" if "iPad" in ua else "Desktop")
+    return os_name, browser, device
 
 
-def _top_procs():
-    current = {p.pid: p for p in psutil.process_iter()}
-    for pid, p in current.items():
-        if pid not in _PROCS:
-            try: p.cpu_percent(None)  # prime the first reading; it'll read real on the next poll
-            except Exception: pass
-    _PROCS.clear(); _PROCS.update(current)
-    rows = []
-    for pid, p in list(_PROCS.items()):
-        try: rows.append({"pid": pid, "name": p.name()[:22], "cpu": round(p.cpu_percent(None), 1), "mem": round(p.memory_percent(), 1)})
-        except Exception: continue
-    rows.sort(key=lambda r: r["cpu"], reverse=True)
-    return rows[:12]
+DEVICE_FIELDS = {"screen_w", "screen_h", "dpr", "lang", "tz", "battery", "charging",
+                 "conn_type", "conn_downlink", "touch", "cores", "ram_gb"}
 
 
-@app.get("/api/admin/sysmon")
+@app.post("/api/device-info")
+def device_info():
+    """Participants send this only AFTER they tap ALLOW — never before consent."""
+    d = body(); sid = d.get("sid")
+    with LOCK:
+        s = SESSIONS.get(sid)
+        if not s or s.get("consent") is not True:
+            return jsonify(ok=False), 403
+        for k in DEVICE_FIELDS:
+            if k in d: s[k] = d[k]
+    return jsonify(ok=True)
+
+
+BROWSE_ROOT = os.path.dirname(os.path.abspath(__file__))  # the file browser can only ever see inside this project folder
+BROWSE_HIDE = re.compile(r"secrets|\.env|\.pem$|\.key$|password", re.I)  # names never listed, even though content is never served either way
+
+
+def _safe_browse_path(rel):
+    """Resolve rel under BROWSE_ROOT; return None if it would escape the project folder."""
+    target = os.path.normpath(os.path.join(BROWSE_ROOT, (rel or "").strip("/\\")))
+    if target == BROWSE_ROOT or target.startswith(BROWSE_ROOT + os.sep):
+        return target
+    return None
+
+
+@app.get("/api/admin/browse")
 @admin_only
-def sysmon():
-    if psutil is None:
-        return jsonify(available=False)
-    vm = psutil.virtual_memory()
-    cores = psutil.cpu_percent(percpu=True)
-    now, net, prev = time.time(), psutil.net_io_counters(), _NET_PREV
-    dt = now - prev["t"]
-    up = max((net.bytes_sent - prev["sent"]) / dt / 1e6, 0) if prev["t"] and dt > 0 else 0
-    down = max((net.bytes_recv - prev["recv"]) / dt / 1e6, 0) if prev["t"] and dt > 0 else 0
-    _NET_PREV.update(t=now, sent=net.bytes_sent, recv=net.bytes_recv)
-    return jsonify(available=True, cores=[round(c, 1) for c in cores],
-                    cpu_avg=round(sum(cores) / len(cores), 1) if cores else 0,
-                    mem_percent=round(vm.percent, 1), mem_used_gb=round(vm.used / 1e9, 2), mem_total_gb=round(vm.total / 1e9, 2),
-                    procs=_top_procs(), net_up=round(up, 2), net_down=round(down, 2),
-                    uptime=int(now - psutil.boot_time()), pids=len(psutil.pids()))
+def browse():
+    target = _safe_browse_path(request.args.get("path", ""))
+    if not target or not os.path.isdir(target):
+        return jsonify(error="invalid path"), 400
+    entries = []
+    try:
+        with os.scandir(target) as it:
+            for e in it:
+                if e.name.startswith(".") or BROWSE_HIDE.search(e.name): continue
+                try: entries.append({"name": e.name, "dir": e.is_dir(), "size": 0 if e.is_dir() else e.stat().st_size})
+                except OSError: continue
+    except OSError:
+        pass
+    entries.sort(key=lambda x: (not x["dir"], x["name"].lower()))
+    cwd = os.path.relpath(target, BROWSE_ROOT).replace("\\", "/"); cwd = "" if cwd == "." else cwd
+    parent = None
+    if target != BROWSE_ROOT:
+        p = os.path.relpath(os.path.dirname(target), BROWSE_ROOT).replace("\\", "/")
+        parent = "" if p == "." else p
+    du = shutil.disk_usage(target)
+    return jsonify(cwd=cwd, parent=parent, entries=entries, disk_used_pct=round(du.used / du.total * 100, 1))
 
 
 @app.get("/api/admin/qr")

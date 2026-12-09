@@ -4,27 +4,52 @@
 <header class="top p2"><img src="/static/icon.png"><div><b>AURA ADMIN</b><div class="mu">QR SECURITY AUDIT</div></div>
  <nav><b>PAGE 2</b></nav><div id="clock"></div></header>
 <div class="two">
- <div class="card wide"><h2 style="font-size:13px">SYSTEM MONITOR <span class="mu">&#9679; SERVER</span></h2>
+ <div class="card wide"><h2 style="font-size:13px">DEVICE MONITOR <span class="mu">&#9679; CONNECTED DEVICES ONLY</span></h2>
   <div class="sysmon" id="sysmon">
    <div class="sm-col">
-    <div class="sm-block"><div class="sm-clock" id="sm-clock">--:--:--</div><div class="mu" id="sm-uptime">uptime --</div></div>
-    <div class="sm-block"><h3>CPU USAGE</h3><div id="sm-cores"></div></div>
-    <div class="sm-block"><h3>MEMORY</h3><div class="bar"><i id="sm-mem-bar" style="width:0%"></i></div><div class="mu" id="sm-mem-txt">-- / -- GB</div></div>
+    <div class="sm-block"><div class="sm-clock" id="sm-clock">--:--:--</div><div class="mu" id="sm-active-count">0 active devices</div></div>
+    <div class="sm-block"><h3>CONSENT</h3><div id="sm-consent-rows"></div></div>
+    <div class="sm-block"><h3>LATEST DEVICE BATTERY</h3><div class="bar"><i id="sm-batt-bar" style="width:0%"></i></div><div class="mu" id="sm-batt-txt">No battery data reported</div></div>
    </div>
    <div class="sm-block sm-term">
-    <div id="sm-summary">Waiting for server stats&hellip;</div>
-    <table class="sm-ptable"><thead><tr><th>PID</th><th>NAME</th><th>%CPU</th><th>%MEM</th></tr></thead><tbody id="sm-procs"></tbody></table>
+    <div id="sm-summary">Waiting for devices to join&hellip;</div>
+    <table class="sm-ptable"><thead><tr><th>ID</th><th>OS</th><th>BROWSER</th><th>TYPE</th><th>SCREEN</th><th>BATTERY</th><th>STATUS</th></tr></thead><tbody id="sm-devices"></tbody></table>
    </div>
    <div class="sm-col">
-    <div class="sm-block"><h3>NETWORK</h3><div class="sm-net"><span>UP</span><b id="sm-up">0.00 MB/s</b></div><div class="sm-net"><span>DOWN</span><b id="sm-down">0.00 MB/s</b></div><canvas class="sm-netgraph" id="sm-netgraph"></canvas></div>
-    <div class="sm-block"><h3>PROCESSES</h3><div class="sm-row"><span>TOTAL</span><b id="sm-pids">--</b></div></div>
+    <div class="sm-block"><h3>NETWORK (LATEST DEVICE)</h3><div class="sm-net"><span>TYPE</span><b id="sm-conn-type">--</b></div><div class="sm-net"><span>SPEED</span><b id="sm-conn-speed">--</b></div></div>
+    <div class="sm-block"><h3>DEVICE TYPES</h3><div id="sm-type-rows"></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="card wide"><h2 style="font-size:13px">NETWORK STATUS <span class="mu" id="ns-state-mu">&#9679; LIVE</span></h2>
+  <div class="netstat">
+   <div class="sm-col">
+    <div class="sm-block"><h3>STATE</h3><div class="ns-row"><span>CONNECTION</span><b class="ok" id="ns-state">ONLINE</b></div><div class="ns-row"><span>PING</span><b id="ns-ping">-- ms</b></div></div>
+    <div class="sm-block"><h3>JOIN LINK</h3><div class="ns-row"><span>TOKEN</span><b id="ns-token">--</b></div><div class="ns-row"><span>ACTIVE</span><b id="ns-active2">0</b></div></div>
+   </div>
+   <div class="sm-block world-wrap"><h3>WORLD VIEW <span class="mu">&middot; ACTIVE DEVICES AS NODES</span></h3><canvas id="world"></canvas></div>
+   <div class="sm-block traffic-wrap"><h3>NETWORK TRAFFIC <span class="mu">UP / DOWN, BYTES</span></h3><canvas id="traffic"></canvas>
+    <div class="traffic-legend"><span><i style="background:#20ddf5"></i>OUT (to devices)</span><span><i style="background:#ff2a2a"></i>IN (from devices)</span></div>
    </div>
   </div>
  </div>
  <div class="card wide"><h2 style="font-size:13px">DEVICE GRID <span class="mu">LATEST 12</span></h2><div class="tiles" id="tiles"></div></div>
  <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th></tr></thead><tbody id="rows"></tbody></table></div></div>
  <div class="card"><h2 style="font-size:13px">AUDIT LOG <span class="mu">&#9679; LIVE</span></h2><div class="list" id="events" style="max-height:320px"></div></div>
- <div class="card wide"><h2 style="font-size:13px">KEYBOARD <span class="mu">LIGHTS UP AS YOU TYPE ON THIS PAGE</span></h2><div class="kb" id="kb"></div></div>
+ <div class="card wide">
+  <div class="fskb">
+   <div class="fskb-fs">
+    <h2 style="font-size:13px">FILESYSTEM <span class="mu">PROJECT FOLDER ONLY</span></h2>
+    <div class="fs-crumbs" id="fs-crumbs"></div>
+    <div class="fs-grid" id="fs-grid"></div>
+    <div class="fs-bar-wrap"><span>Disk</span><div class="bar"><i id="fs-disk-bar" style="width:0%"></i></div><b id="fs-disk-pct" style="color:#e6f7fb">--%</b></div>
+   </div>
+   <div class="fskb-kb">
+    <h2 style="font-size:13px">KEYBOARD <span class="mu">LIGHTS UP AS YOU TYPE ON THIS PAGE</span></h2>
+    <div class="kb" id="kb"></div>
+   </div>
+  </div>
+ </div>
 </div>
 <a href="/admin" class="corner-link">&larr; OVERVIEW</a>
 <script src="/static/wallpaper.js"></script>
@@ -34,39 +59,113 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("en-GB"),1000);
 const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 const consent=c=>c===null?"PENDING":c?"GRANTED":"DECLINED";
-async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){return}if(!res.ok){location.href="/admin";return}const d=await res.json();
+function renderDeviceMonitor(d){
+ const list=d.list||[];
+ const active=list.filter(s=>s.active);
+ $("sm-clock").textContent=new Date().toLocaleTimeString("en-GB");
+ $("sm-active-count").textContent=`${active.length} active device${active.length===1?"":"s"} · ${list.length} total seen`;
+ const granted=list.filter(s=>s.consent===true).length,declined=list.filter(s=>s.consent===false).length,pending=list.filter(s=>s.consent===null).length;
+ put("sm-consent-rows",`<div class="sm-row"><span>GRANTED</span><b>${granted}</b></div><div class="sm-row"><span>DECLINED</span><b>${declined}</b></div><div class="sm-row"><span>PENDING</span><b>${pending}</b></div>`);
+ const withBatt=[...list].reverse().find(s=>typeof s.battery==="number");
+ if(withBatt){$("sm-batt-bar").style.width=withBatt.battery+"%";$("sm-batt-txt").textContent=`${withBatt.id}: ${withBatt.battery}%${withBatt.charging?" (charging)":""}`}
+ else{$("sm-batt-bar").style.width="0%";$("sm-batt-txt").textContent="No battery data reported"}
+ $("sm-summary").innerHTML=`Devices seen: <b>${list.length}</b> &middot; Active: <b>${active.length}</b> &middot; Consented: <b>${granted}</b>`;
+ put("sm-devices",list.map(s=>`<tr><td>${s.id}</td><td>${esc(s.os||"—")}</td><td>${esc(s.browser||"—")}</td><td>${esc(s.device_type||"—")}</td><td>${s.screen_w?s.screen_w+"×"+s.screen_h:"—"}</td><td>${typeof s.battery==="number"?s.battery+"%":"—"}</td><td>${s.active?"ACTIVE":"ENDED"}</td></tr>`).join("")||'<tr><td colspan="7" class="mu">No devices have joined yet</td></tr>');
+ const withConn=[...list].reverse().find(s=>s.conn_type);
+ $("sm-conn-type").textContent=withConn?withConn.conn_type.toUpperCase():"—";
+ $("sm-conn-speed").textContent=withConn&&withConn.conn_downlink?withConn.conn_downlink+" Mbps":"—";
+ const types={};list.forEach(s=>{const t=s.device_type||"Unknown";types[t]=(types[t]||0)+1});
+ put("sm-type-rows",Object.keys(types).length?Object.entries(types).map(([t,n])=>`<div class="sm-row"><span>${esc(t).toUpperCase()}</span><b>${n}</b></div>`).join(""):'<div class="mu" style="font-size:11px">No devices yet</div>');
+}
+let activeCount=0;
+async function poll(){const t0=performance.now();let res;try{res=await fetch("/api/admin/stats")}catch(e){$("ns-state").textContent="OFFLINE";$("ns-state").classList.remove("ok");return}
+ if(!res.ok){location.href="/admin";return}const d=await res.json();
+ $("ns-ping").textContent=Math.round(performance.now()-t0)+" ms";
+ $("ns-state").textContent="ONLINE";$("ns-state").classList.add("ok");
+ $("ns-token").textContent=(d.qr||"--").slice(0,10);
+ activeCount=d.list.filter(s=>s.active).length; $("ns-active2").textContent=activeCount;
  put("tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}</div>`).join("")||'<span class="mu">No devices yet</span>');
  put("rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td></tr>`).join(""));
- put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<span class="mu">No events yet</span>')}
+ put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<span class="mu">No events yet</span>');
+ renderDeviceMonitor(d)}
 poll();setInterval(poll,2000);
 
-const netHist=[];
-const ng=$("sm-netgraph"); const ngx=ng?ng.getContext("2d"):null;
-function drawNet(){
- if(!ngx)return; const w=ng.width=ng.clientWidth,h=ng.height=ng.clientHeight;
- ngx.clearRect(0,0,w,h); if(netHist.length<2)return;
- const max=Math.max(1,...netHist.map(p=>Math.max(p.u,p.d)));
- const step=w/(netHist.length-1);
- const line=(key,color)=>{ngx.beginPath();ngx.strokeStyle=color;ngx.lineWidth=1.5;
-  netHist.forEach((p,i)=>{const x=i*step,y=h-(p[key]/max)*h*.9-2;i?ngx.lineTo(x,y):ngx.moveTo(x,y)});ngx.stroke()};
- line("u","#20ddf5"); line("d","#ff2a2a");
-}
-async function pollSysmon(){
- let res; try{res=await fetch("/api/admin/sysmon")}catch(e){return}
- if(!res.ok)return; const d=await res.json();
- if(!d.available){$("sm-summary").innerHTML='<div class="sm-unavailable">Install <b>psutil</b> on the server to enable live system stats.</div>';return}
- $("sm-clock").textContent=new Date().toLocaleTimeString("en-GB");
- const up=d.uptime,hh=String(Math.floor(up/3600)).padStart(2,"0"),mm=String(Math.floor(up%3600/60)).padStart(2,"0"),ss=String(up%60).padStart(2,"0");
- $("sm-uptime").textContent=`uptime ${hh}:${mm}:${ss}`;
- put("sm-cores",d.cores.map((c,i)=>`<div class="sm-core">#${i+1}<div class="bar"><i style="width:${c}%"></i></div>${c.toFixed(0)}%</div>`).join(""));
- $("sm-mem-bar").style.width=d.mem_percent+"%";
- $("sm-mem-txt").textContent=`${d.mem_used_gb} / ${d.mem_total_gb} GB (${d.mem_percent}%)`;
- $("sm-summary").innerHTML=`CPU avg <b>${d.cpu_avg}%</b> &middot; MEM <b>${d.mem_percent}%</b> &middot; Processes: <b>${d.pids}</b> total`;
- put("sm-procs",d.procs.map(p=>`<tr><td>${p.pid}</td><td>${esc(p.name)}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`).join(""));
- $("sm-up").textContent=d.net_up.toFixed(2)+" MB/s"; $("sm-down").textContent=d.net_down.toFixed(2)+" MB/s"; $("sm-pids").textContent=d.pids;
- netHist.push({u:d.net_up,d:d.net_down}); if(netHist.length>40)netHist.shift(); drawNet();
-}
-pollSysmon();setInterval(pollSysmon,2000);
+/* --- WORLD VIEW: decorative rotating node-sphere; bright nodes = active devices (real count, no geolocation) --- */
+(function(){
+ const c=$("world"); if(!c)return; const gx=c.getContext("2d");
+ let angle=0;
+ function resize(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio}
+ addEventListener("resize",resize);resize();
+ const PTS=[]; for(let i=0;i<260;i++){const u=Math.random(),v=Math.random();const theta=2*Math.PI*u,phi=Math.acos(2*v-1);PTS.push({theta,phi})}
+ function draw(){
+  const w=c.width,h=c.height,r=Math.min(w,h)*.38,cx=w/2,cy=h/2;
+  gx.clearRect(0,0,w,h);
+  angle+=0.004;
+  PTS.forEach((p,i)=>{
+   const theta=p.theta+angle;
+   const x=Math.sin(p.phi)*Math.cos(theta),y=Math.cos(p.phi),z=Math.sin(p.phi)*Math.sin(theta);
+   if(z<-.1)return;
+   const sx=cx+x*r,sy=cy+y*r; const bright=i<activeCount;
+   gx.beginPath();gx.arc(sx,sy,bright?2.6:1.1,0,7);
+   gx.fillStyle=bright?"rgba(32,221,245,.95)":"rgba(32,221,245,"+(0.15+z*0.25)+")";
+   if(bright){gx.shadowBlur=8;gx.shadowColor="#20ddf5"}else gx.shadowBlur=0;
+   gx.fill();
+  });
+  gx.shadowBlur=0;
+  requestAnimationFrame(draw);
+ }
+ draw();
+})();
+
+/* --- NETWORK TRAFFIC: real cumulative bytes in/out through this app, sampled as a rate every 2s --- */
+(function(){
+ const c=$("traffic"); if(!c)return; const gx=c.getContext("2d");
+ function resize(){c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio}
+ addEventListener("resize",resize);resize();
+ let prev=null; const hist=[];
+ function drawChart(){
+  const w=c.width,h=c.height; gx.clearRect(0,0,w,h);
+  if(hist.length<2)return;
+  const max=Math.max(1,...hist.map(p=>Math.max(p.i,p.o)));
+  const step=w/(hist.length-1);
+  const line=(key,color)=>{gx.beginPath();gx.strokeStyle=color;gx.lineWidth=2*devicePixelRatio;
+   hist.forEach((p,idx)=>{const x=idx*step,y=h-(p[key]/max)*h*.85-4;idx?gx.lineTo(x,y):gx.moveTo(x,y)});gx.stroke()};
+  line("o","#20ddf5"); line("i","#ff2a2a");
+ }
+ async function pollTraffic(){
+  let res; try{res=await fetch("/api/admin/traffic")}catch(e){return} if(!res.ok)return;
+  const d=await res.json();
+  if(prev){hist.push({i:Math.max(d.bytes_in-prev.bytes_in,0),o:Math.max(d.bytes_out-prev.bytes_out,0)}); if(hist.length>40)hist.shift()}
+  prev=d; drawChart();
+ }
+ pollTraffic(); setInterval(pollTraffic,2000);
+})();
+
+/* --- FILESYSTEM: real project-folder browser (sandboxed to this app's own directory) --- */
+(function(){
+ const FOLDER=`<svg viewBox="0 0 40 32"><path d="M2 6c0-1.6 1.3-3 3-3h8l3 3h18c1.6 0 3 1.3 3 3v16c0 1.6-1.3 3-3 3H5c-1.6 0-3-1.3-3-3V6z" fill="rgba(32,221,245,.18)" stroke="#20ddf5" stroke-width="1.4"/></svg>`;
+ const FILE=`<svg viewBox="0 0 40 32"><path d="M8 2h16l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="rgba(32,221,245,.08)" stroke="#20ddf5" stroke-width="1.2"/></svg>`;
+ let cur="";
+ async function load(path){
+  let res; try{res=await fetch("/api/admin/browse?path="+encodeURIComponent(path))}catch(e){return}
+  if(!res.ok)return; const d=await res.json(); cur=d.cwd||"";
+  const crumbParts=cur?cur.split("/"):[];
+  let html=`<span data-p="">PROJECT</span>`; let acc="";
+  crumbParts.forEach(part=>{acc=acc?acc+"/"+part:part; html+=` / <span data-p="${esc(acc)}">${esc(part)}</span>`});
+  $("fs-crumbs").innerHTML=html;
+  $("fs-crumbs").querySelectorAll("span").forEach(s=>s.onclick=()=>load(s.dataset.p));
+  let grid="";
+  if(d.parent!==null&&d.parent!==undefined) grid+=`<div class="fs-item" data-p="${esc(d.parent)}" data-up="1">${FOLDER}<div class="fs-name">..</div></div>`;
+  (d.entries||[]).forEach(en=>{
+   const p=cur?cur+"/"+en.name:en.name;
+   grid+=`<div class="fs-item" data-p="${esc(p)}" data-dir="${en.dir?1:0}">${en.dir?FOLDER:FILE}<div class="fs-name">${esc(en.name)}</div></div>`;
+  });
+  $("fs-grid").innerHTML=grid||'<span class="mu">Empty folder</span>';
+  $("fs-grid").querySelectorAll(".fs-item").forEach(el=>{el.onclick=()=>{if(el.dataset.up||el.dataset.dir==="1")load(el.dataset.p)}});
+  $("fs-disk-bar").style.width=d.disk_used_pct+"%"; $("fs-disk-pct").textContent=d.disk_used_pct+"%";
+ }
+ load("");
+})();
 const ROWS=["Escape 1 2 3 4 5 6 7 8 9 0 - = Backspace","Tab q w e r t y u i o p [ ] \\","CapsLock a s d f g h j k l ; ' Enter","Shift z x c v b n m , . / Shift","Control Alt Space Alt Control"];
 const NAME={Escape:"ESC",Backspace:"BACK",Tab:"TAB",CapsLock:"CAPS",Enter:"ENTER",Shift:"SHIFT",Control:"CTRL",Alt:"ALT",Space:""};
 ROWS.forEach(r=>{const row=document.createElement("div");r.split(" ").forEach(k=>{const e=document.createElement("span");e.dataset.k=k.toLowerCase();e.textContent=NAME[k]??k.toUpperCase();if(k.length>1)e.className=k==="Space"?"space":"long";row.append(e)});$("kb").append(row)});
