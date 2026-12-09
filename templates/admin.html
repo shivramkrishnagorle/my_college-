@@ -52,7 +52,7 @@
 <div class="a hide" id="view-logs" style="grid-template-columns:1fr">
  <div class="card"><h2 style="font-size:13px">AUDIT LOGS <span class="mu">● LIVE · FULL HISTORY</span> <button onclick="clearLogs()" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd);float:right">CLEAR</button></h2><div class="list" id="full-events" style="max-height:70vh"></div></div>
 </div>
-<a href="/admin/page2" class="corner-link">PAGE 2 &rarr;</a>
+<a href="/admin/page2" class="corner-link" onclick="try{sessionStorage.setItem('keep','1')}catch(e){}">PAGE 2 &rarr;</a>
 <script src="/static/wallpaper.js"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -73,7 +73,11 @@ $("go").onclick=async()=>{$("err").textContent="Checking...";
  catch(e){$("err").textContent="Cannot reach the server - is python app.py still running?"}};
 $("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
 $("show").onclick=()=>{const h=$("pw").type==="password";$("pw").type=h?"text":"password";$("show").textContent=h?"[ hide password ]":"[ show password ]"};
-fetch("/api/admin/stats").then(r=>{if(r.ok)start()}).catch(()=>{});
+/* every refresh / fresh visit starts at the login screen; only in-app navigation (Page 2 <-> Overview) keeps the session */
+let KEEP=false;try{KEEP=sessionStorage.getItem("keep")==="1";sessionStorage.removeItem("keep")}catch(e){}
+if(KEEP)fetch("/api/admin/stats").then(r=>{if(r.ok)start()}).catch(()=>{});
+else fetch("/api/admin/logout",{method:"POST"}).catch(()=>{});
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 const arc=(id,f)=>{const e=$(id),c=2*Math.PI*e.r.baseVal.value;e.style.strokeDasharray=c;e.style.strokeDashoffset=c*(1-f)};
 const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 const delbtn=id=>`<button onclick="if(confirm('Delete this device?'))fetch('/api/admin/delete/${id}',{method:'POST'}).then(poll)" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd)">DEL</button>`;

@@ -13,7 +13,7 @@
    </div>
    <div class="sm-block sm-term">
     <div id="sm-summary">Waiting for devices to join&hellip;</div>
-    <table class="sm-ptable"><thead><tr><th>ID</th><th>OS</th><th>BROWSER</th><th>TYPE</th><th>SCREEN</th><th>BATTERY</th><th>STATUS</th></tr></thead><tbody id="sm-devices"></tbody></table>
+    <div class="tscroll"><table class="sm-ptable"><thead><tr><th>ID</th><th>OS</th><th>BROWSER</th><th>TYPE</th><th>SCREEN</th><th>BATTERY</th><th>STATUS</th></tr></thead><tbody id="sm-devices"></tbody></table></div>
    </div>
    <div class="sm-col">
     <div class="sm-block"><h3>NETWORK (LATEST DEVICE)</h3><div class="sm-net"><span>TYPE</span><b id="sm-conn-type">--</b></div><div class="sm-net"><span>SPEED</span><b id="sm-conn-speed">--</b></div></div>
@@ -51,10 +51,14 @@
   </div>
  </div>
 </div>
-<a href="/admin" class="corner-link">&larr; OVERVIEW</a>
+<a href="/admin" class="corner-link" aria-label="Back to overview" onclick="try{sessionStorage.setItem('keep','1')}catch(e){}">&larr; OVERVIEW</a>
 <script src="/static/wallpaper.js"></script>
 <script>
 const $=i=>document.getElementById(i);
+/* refreshing this page logs out and returns to the login screen */
+(function(){let k=false;try{k=sessionStorage.getItem("keep")==="1";sessionStorage.removeItem("keep")}catch(e){}
+ if(!k){document.documentElement.style.visibility="hidden";fetch("/api/admin/logout",{method:"POST"}).finally(()=>location.replace("/admin"))}})();
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("en-GB"),1000);
 const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
@@ -168,7 +172,9 @@ poll();setInterval(poll,2000);
 })();
 const ROWS=["Escape 1 2 3 4 5 6 7 8 9 0 - = Backspace","Tab q w e r t y u i o p [ ] \\","CapsLock a s d f g h j k l ; ' Enter","Shift z x c v b n m , . / Shift","Control Alt Space Alt Control"];
 const NAME={Escape:"ESC",Backspace:"BACK",Tab:"TAB",CapsLock:"CAPS",Enter:"ENTER",Shift:"SHIFT",Control:"CTRL",Alt:"ALT",Space:""};
-ROWS.forEach(r=>{const row=document.createElement("div");r.split(" ").forEach(k=>{const e=document.createElement("span");e.dataset.k=k.toLowerCase();e.textContent=NAME[k]??k.toUpperCase();if(k.length>1)e.className=k==="Space"?"space":"long";row.append(e)});$("kb").append(row)});
+const SPAN={Escape:6,Backspace:6,Tab:6,"\\":6,CapsLock:7,Enter:9,Control:6,Alt:6,Space:36};
+ROWS.forEach(r=>{const row=document.createElement("div");let shiftN=0;r.split(" ").forEach(k=>{const e=document.createElement("span");e.dataset.k=k.toLowerCase();e.textContent=NAME[k]??k.toUpperCase();
+ let n=k==="Shift"?(shiftN++?11:9):(SPAN[k]||4);e.style.gridColumn="span "+n;row.append(e)});$("kb").append(row)});
 const light=(e,on)=>{const k=e.code==="Space"?"space":e.key.toLowerCase();document.querySelectorAll("#kb span").forEach(s=>{if(s.dataset.k===k)s.classList.toggle("on",on)})};
 addEventListener("keydown",e=>light(e,true));addEventListener("keyup",e=>light(e,false));
 addEventListener("blur",()=>document.querySelectorAll("#kb .on").forEach(s=>s.classList.remove("on")));

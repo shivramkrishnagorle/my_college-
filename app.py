@@ -159,6 +159,11 @@ def login():
     return jsonify(ok=False), 403
 
 
+@app.post("/api/admin/logout")
+def logout():
+    session.pop("admin", None); return jsonify(ok=True)
+
+
 @app.get("/api/admin/stats")
 @admin_only
 def stats():
