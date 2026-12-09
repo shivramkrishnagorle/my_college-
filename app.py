@@ -172,6 +172,7 @@ def stats():
         consent_events = [e for e in EVENTS if "consent" in e["m"]][:20]
     for s in v:
         s["os"], s["browser"], s["device_type"] = parse_ua(s.get("ua", ""))
+        s.update(device_summary(s))
     return jsonify(devices=len(v), sessions=sum(s["active"] for s in v),
                    submissions=sum(s["consent"] is not None for s in v),
                    consents=sum(s["consent"] is True for s in v), qr=token, link=join_link(),
@@ -230,6 +231,35 @@ def parse_ua(ua):
 
 DEVICE_FIELDS = {"screen_w", "screen_h", "dpr", "lang", "tz", "battery", "charging",
                  "conn_type", "conn_downlink", "touch", "cores", "ram_gb"}
+TEXT_FIELDS = {"model", "platform_version", "platform"}   # short strings from the browser's Client Hints (only after consent)
+BRANDS = [("SM-", "Samsung"), ("GT-", "Samsung"), ("Pixel", "Google"), ("Redmi", "Xiaomi"), ("POCO", "Xiaomi"),
+          ("CPH", "OPPO"), ("RMX", "realme"), ("moto", "Motorola"), ("iPhone", "Apple"), ("iPad", "Apple"),
+          ("Nokia", "Nokia"), ("OnePlus", "OnePlus"), ("TECNO", "TECNO"), ("Infinix", "Infinix")]
+
+
+def client_ip():
+    xff = request.headers.get("X-Forwarded-For", "")
+    return (xff.split(",")[0].strip() if xff else request.remote_addr) or "?"
+
+
+def device_summary(s):
+    """Device name / model / OS version / Android version from UA + Client Hints. Kernel is never available to a web page."""
+    ua = s.get("ua", "")
+    model = (s.get("model") or "").strip()
+    if not model:
+        m = re.search(r"Android [\d.]+; ([^;)]+)", ua)
+        if m and m.group(1).strip() not in ("K", "Build"): model = m.group(1).strip().split(" Build")[0]
+    if not model and "iPhone" in ua: model = "iPhone"
+    if not model and "iPad" in ua: model = "iPad"
+    brand = next((b for p, b in BRANDS if model.startswith(p)), "")
+    name = (brand + " " + model).strip() if brand and brand not in model else model
+    os_name = s.get("os", "")
+    ver = (s.get("platform_version") or "").strip()
+    if not ver:
+        m = re.search(r"(?:Android |OS |Windows NT |Mac OS X )([\d._]+)", ua)
+        ver = m.group(1).replace("_", ".") if m else ""
+    android = ver if os_name.startswith("Android") else ""
+    return dict(device_name=name, model=model, os_version=ver, android_version=android)
 
 
 @app.post("/api/device-info")
@@ -242,6 +272,9 @@ def device_info():
             return jsonify(ok=False), 403
         for k in DEVICE_FIELDS:
             if k in d: s[k] = d[k]
+        for k in TEXT_FIELDS:
+            if isinstance(d.get(k), str): s[k] = d[k][:60]
+        s["ip"] = client_ip()      # recorded only after the participant tapped ALLOW
     return jsonify(ok=True)
 
 

@@ -2,7 +2,7 @@
 <title>QR Security Audit</title><link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="/static/style.css"></head><body>
 <div class="bg"></div><canvas id="rain"></canvas><div class="scan"></div>
 <main class="p">
- <div id="consent" class="card"><h2>AUDIT REQUEST</h2><p class="mu">This security audit collects only what you approve. You can stop at any time.</p>
+ <div id="consent" class="card"><h2>AUDIT REQUEST</h2><p class="mu">This security audit collects only what you approve. If you tap ALLOW, it will record your IP address, device model, OS / Android version, screen size, battery and network type. Tap DECLINE and nothing is recorded. You can stop at any time.</p>
   <div class="row"><button id="yes" disabled>ALLOW</button><button class="red" id="no" disabled>DECLINE</button></div></div>
  <div id="live" class="hide glass">
   <div class="mu" style="letter-spacing:.2em;color:var(--rd);text-shadow:0 0 10px var(--rd)">ASCII KEY // ENTER CODE TO END SESSION</div>
@@ -26,6 +26,10 @@ async function sendDeviceInfo(){
   ram_gb:navigator.deviceMemory||null};
  const c=navigator.connection||navigator.webkitConnection||navigator.mozConnection;
  if(c){info.conn_type=c.effectiveType||null;info.conn_downlink=c.downlink||null}
+ try{
+  if(navigator.userAgentData){info.platform=navigator.userAgentData.platform||"";
+   const h=await navigator.userAgentData.getHighEntropyValues(["model","platformVersion"]);info.model=h.model||"";info.platform_version=h.platformVersion||""}
+ }catch(e){}
  try{
   if(navigator.getBattery){const b=await navigator.getBattery();info.battery=Math.round(b.level*100);info.charging=b.charging}
  }catch(e){}

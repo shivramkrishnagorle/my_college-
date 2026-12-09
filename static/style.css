@@ -210,3 +210,19 @@ body,body *{-webkit-user-select:none;-ms-user-select:none;user-select:none;-webk
 input,textarea{-webkit-user-select:text;-ms-user-select:text;user-select:text}
 ::selection{background:transparent;color:inherit}
 ::-moz-selection{background:transparent;color:inherit}
+
+/* vertical column lines on tables */
+th,td{border-left:1px solid rgba(32,221,245,.18);border-right:1px solid rgba(32,221,245,.18);padding-left:12px;padding-right:12px}
+th:first-child,td:first-child{border-left:0}
+th:last-child,td:last-child{border-right:0}
+th{border-bottom:1px solid rgba(32,221,245,.35)}
+
+/* Sessions tab: equal columns (5), lines run the full height of the card even when empty */
+#view-sessions .scroll{max-height:none;min-height:560px;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/5 - 1px),rgba(32,221,245,.18) calc(100%/5 - 1px),rgba(32,221,245,.18) calc(100%/5))}
+#view-sessions table{table-layout:fixed;margin-top:0}
+#view-sessions th,#view-sessions td{border-left:0;border-right:0}
+#view-sessions .scroll{margin-top:14px}
+
+.devtbl{max-height:none;margin-top:12px}.devtbl table{margin-top:0}
+#view-devices .card+.card{margin-top:16px}
+#view-devices{align-content:start}#view-devices h2{margin-bottom:6px}

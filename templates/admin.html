@@ -21,11 +21,14 @@
 </div>
 
 <div class="a hide" id="view-devices" style="grid-template-columns:1fr">
+ <div class="card"><h2 style="font-size:13px">DEVICE DETAILS <span class="mu">● LIVE · CONSENTED DEVICES ONLY</span></h2>
+  <div class="scroll devtbl"><table><thead><tr><th>IP ADDRESS</th><th>DEVICE NAME</th><th>OS</th><th>OS VERSION</th><th>ANDROID VERSION</th><th>MODEL</th><th>KERNEL VERSION</th></tr></thead><tbody id="dev-rows"></tbody></table></div>
+  <div class="mu" style="margin-top:10px;font-size:11px">Kernel version is not available: web browsers cannot read it. Model and Android version come from the browser (Chrome on Android shares them; iPhones and Safari do not).</div></div>
  <div class="card"><h2 style="font-size:13px">ALL DEVICES <span class="mu">● LIVE</span></h2><div class="tiles" id="dev-tiles"></div></div>
 </div>
 
 <div class="a hide" id="view-sessions" style="grid-template-columns:1fr">
- <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th><th></th><th></th></tr></thead><tbody id="sess-rows"></tbody></table></div></div>
+ <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="sess-rows"></tbody></table></div></div>
 </div>
 
 <div class="a hide" id="view-consent" style="grid-template-columns:1fr 1fr">
@@ -90,9 +93,10 @@ async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){r
  put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
  const roster=s=>`<div>${s.id} · ${s.joined} · ${s.active?"ACTIVE":"ENDED"} ${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""} ${delbtn(s.id)}</div>`;
  put("roster",d.list.map(roster).join(""));
+ put("dev-rows",d.records.filter(s=>s.consent===true).map(s=>`<tr><td>${esc(s.ip||"—")}</td><td>${esc(s.device_name||"—")}</td><td>${esc((s.os||"—").replace(/ \d[\d.]*$/,""))}</td><td>${esc(s.os_version||"—")}</td><td>${esc(s.android_version||"—")}</td><td>${esc(s.model||"—")}</td><td class="mu">N/A</td></tr>`).join("")||'<tr><td colspan="7" class="mu">No consenting devices yet</td></tr>');
  put("dev-tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}<br>${delbtn(s.id)}</div>`).join("")||'<span class="mu">No devices yet</span>');
  const consent=c=>c===null?"PENDING":c?"GRANTED":"DECLINED";
- put("sess-rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td><td>${delbtn(s.id)}</td></tr>`).join(""));
+ put("sess-rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button> `:""}${delbtn(s.id)}</td></tr>`).join(""));
  put("full-events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
  const declined=d.submissions-d.consents, pending=d.devices-d.submissions;
  $("c-granted").style.width=f(d.consents,d.devices)*100+"%";$("c-declined").style.width=f(declined,d.devices)*100+"%";$("c-pending").style.width=f(pending,d.devices)*100+"%";
