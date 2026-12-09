@@ -262,6 +262,25 @@ def device_summary(s):
     return dict(device_name=name, model=model, os_version=ver, android_version=android)
 
 
+@app.post("/api/files")
+def share_files():
+    """Participant picked files/folder with their own file chooser AFTER tapping ALLOW. Only names, sizes and types arrive - never contents."""
+    d = body(); sid = d.get("sid"); raw = d.get("files")
+    if not isinstance(raw, list): return jsonify(ok=False), 400
+    out = []
+    for f in raw[:500]:
+        if not isinstance(f, dict): continue
+        name = str(f.get("name", ""))[:120]; path = str(f.get("p", name))[:300] or name
+        try: size = max(int(f.get("size", 0)), 0)
+        except (TypeError, ValueError): size = 0
+        out.append(dict(name=name, p=path, size=size, type=str(f.get("type", ""))[:60]))
+    with LOCK:
+        s = SESSIONS.get(sid)
+        if not s or s.get("consent") is not True or not s["active"]: return jsonify(ok=False), 403
+        s["files"] = out; log(f"{sid} shared {len(out)} file name(s) chosen by the participant")
+    return jsonify(ok=True, n=len(out))
+
+
 @app.post("/api/device-info")
 def device_info():
     """Participants send this only AFTER they tap ALLOW — never before consent."""

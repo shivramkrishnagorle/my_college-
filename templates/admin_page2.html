@@ -39,10 +39,11 @@
  <div class="card wide">
   <div class="fskb">
    <div class="fskb-fs">
-    <h2 style="font-size:13px">FILESYSTEM <span class="mu">PROJECT FOLDER ONLY</span></h2>
+    <h2 style="font-size:13px">FILESYSTEM <span class="mu">FILES CHOSEN BY THE PARTICIPANT</span></h2>
+    <select id="fs-dev" class="fs-dev"></select>
     <div class="fs-crumbs" id="fs-crumbs"></div>
     <div class="fs-grid" id="fs-grid"></div>
-    <div class="fs-bar-wrap"><span>Disk</span><div class="bar"><i id="fs-disk-bar" style="width:0%"></i></div><b id="fs-disk-pct" style="color:#e6f7fb">--%</b></div>
+    <div class="mu fs-sum" id="fs-sum">No files shared yet</div>
    </div>
    <div class="fskb-kb">
     <h2 style="font-size:13px">KEYBOARD <span class="mu">LIGHTS UP AS YOU TYPE ON THIS PAGE</span></h2>
@@ -91,7 +92,7 @@ async function poll(){const t0=performance.now();let res;try{res=await fetch("/a
  put("tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}</div>`).join("")||'<span class="mu">No devices yet</span>');
  put("rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td></tr>`).join(""));
  put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<span class="mu">No events yet</span>');
- renderDeviceMonitor(d)}
+ window.DEVS=d.records||d.list;dispatchEvent(new Event("devs"));renderDeviceMonitor(d)}
 poll();setInterval(poll,2000);
 
 /* --- WORLD VIEW: decorative rotating node-sphere; bright nodes = active devices (real count, no geolocation) --- */
@@ -145,30 +146,34 @@ poll();setInterval(poll,2000);
  pollTraffic(); setInterval(pollTraffic,2000);
 })();
 
-/* --- FILESYSTEM: real project-folder browser (sandboxed to this app's own directory) --- */
+/* --- FILESYSTEM: files a participant chose to share from their own device (names/sizes only) --- */
 (function(){
  const FOLDER=`<svg viewBox="0 0 40 32"><path d="M2 6c0-1.6 1.3-3 3-3h8l3 3h18c1.6 0 3 1.3 3 3v16c0 1.6-1.3 3-3 3H5c-1.6 0-3-1.3-3-3V6z" fill="rgba(32,221,245,.18)" stroke="#20ddf5" stroke-width="1.4"/></svg>`;
  const FILE=`<svg viewBox="0 0 40 32"><path d="M8 2h16l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z" fill="rgba(32,221,245,.08)" stroke="#20ddf5" stroke-width="1.2"/></svg>`;
- let cur="";
- async function load(path){
-  let res; try{res=await fetch("/api/admin/browse?path="+encodeURIComponent(path))}catch(e){return}
-  if(!res.ok)return; const d=await res.json(); cur=d.cwd||"";
-  const crumbParts=cur?cur.split("/"):[];
-  let html=`<span data-p="">PROJECT</span>`; let acc="";
-  crumbParts.forEach(part=>{acc=acc?acc+"/"+part:part; html+=` / <span data-p="${esc(acc)}">${esc(part)}</span>`});
-  $("fs-crumbs").innerHTML=html;
-  $("fs-crumbs").querySelectorAll("span").forEach(s=>s.onclick=()=>load(s.dataset.p));
-  let grid="";
-  if(d.parent!==null&&d.parent!==undefined) grid+=`<div class="fs-item" data-p="${esc(d.parent)}" data-up="1">${FOLDER}<div class="fs-name">..</div></div>`;
-  (d.entries||[]).forEach(en=>{
-   const p=cur?cur+"/"+en.name:en.name;
-   grid+=`<div class="fs-item" data-p="${esc(p)}" data-dir="${en.dir?1:0}">${en.dir?FOLDER:FILE}<div class="fs-name">${esc(en.name)}</div></div>`;
-  });
-  $("fs-grid").innerHTML=grid||'<span class="mu">Empty folder</span>';
-  $("fs-grid").querySelectorAll(".fs-item").forEach(el=>{el.onclick=()=>{if(el.dataset.up||el.dataset.dir==="1")load(el.dataset.p)}});
-  $("fs-disk-bar").style.width=d.disk_used_pct+"%"; $("fs-disk-pct").textContent=d.disk_used_pct+"%";
+ let sid="",cur="",sig="";
+ const fmt=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
+ function render(){
+  const devs=(window.DEVS||[]).filter(s=>s.files&&s.files.length);
+  const s0=JSON.stringify([devs.map(s=>[s.id,s.files.length]),sid,cur]); if(s0===sig)return; sig=s0;
+  if(!devs.find(s=>s.id===sid)){sid=devs.length?devs[0].id:"";cur=""}
+  $("fs-dev").innerHTML=devs.map(s=>`<option value="${esc(s.id)}"${s.id===sid?" selected":""}>${esc(s.device_name||s.model||"Device")} · ${esc(s.id)}</option>`).join("");
+  $("fs-dev").style.display=devs.length?"":"none";
+  const dev=devs.find(s=>s.id===sid);
+  if(!dev){$("fs-crumbs").innerHTML="";$("fs-grid").innerHTML='<span class="mu">Participants can choose files after tapping ALLOW. Nothing is read automatically.</span>';$("fs-sum").textContent="No files shared yet";return}
+  const parts=cur?cur.split("/"):[]; let acc="",ch=`<span data-p="">${esc(dev.device_name||"DEVICE").toUpperCase()}</span>`;
+  parts.forEach(x=>{acc=acc?acc+"/"+x:x;ch+=` / <span data-p="${esc(acc)}">${esc(x)}</span>`});
+  $("fs-crumbs").innerHTML=ch; $("fs-crumbs").querySelectorAll("span").forEach(e=>e.onclick=()=>{cur=e.dataset.p;sig="";render()});
+  const dirs=new Set(),files=[];
+  dev.files.forEach(f=>{const p=f.p||f.name; if(cur&&!p.startsWith(cur+"/"))return; const rest=cur?p.slice(cur.length+1):p; const i=rest.indexOf("/"); if(i>=0)dirs.add(rest.slice(0,i)); else files.push(f)});
+  let g=""; if(cur){const up=parts.slice(0,-1).join("/");g+=`<div class="fs-item" data-d="${esc(up)}">${FOLDER}<div class="fs-name">..</div></div>`}
+  [...dirs].sort().forEach(n=>{g+=`<div class="fs-item" data-d="${esc(cur?cur+"/"+n:n)}">${FOLDER}<div class="fs-name">${esc(n)}</div></div>`});
+  files.forEach(f=>{g+=`<div class="fs-item" title="${esc(f.name)} · ${fmt(f.size)}">${FILE}<div class="fs-name">${esc(f.name)}</div><div class="fs-size">${fmt(f.size)}</div></div>`});
+  $("fs-grid").innerHTML=g||'<span class="mu">Empty folder</span>';
+  $("fs-grid").querySelectorAll("[data-d]").forEach(e=>e.onclick=()=>{cur=e.dataset.d;sig="";render()});
+  $("fs-sum").textContent=`${dev.files.length} file${dev.files.length===1?"":"s"} · ${fmt(dev.files.reduce((a,f)=>a+f.size,0))} · names only, contents never sent`;
  }
- load("");
+ $("fs-dev").onchange=e=>{sid=e.target.value;cur="";sig="";render()};
+ addEventListener("devs",render); render();
 })();
 const ROWS=["Escape 1 2 3 4 5 6 7 8 9 0 - = Backspace","Tab q w e r t y u i o p [ ] \\","CapsLock a s d f g h j k l ; ' Enter","Shift z x c v b n m , . / Shift","Control Alt Space Alt Control"];
 const NAME={Escape:"ESC",Backspace:"BACK",Tab:"TAB",CapsLock:"CAPS",Enter:"ENTER",Shift:"SHIFT",Control:"CTRL",Alt:"ALT",Space:""};

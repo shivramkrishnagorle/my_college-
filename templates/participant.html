@@ -2,11 +2,14 @@
 <title>QR Security Audit</title><link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="/static/style.css"></head><body>
 <div class="bg"></div><canvas id="rain"></canvas><div class="scan"></div>
 <main class="p">
- <div id="consent" class="card"><h2>AUDIT REQUEST</h2><p class="mu">This security audit collects only what you approve. If you tap ALLOW, it will record your IP address, device model, OS / Android version, screen size, battery and network type. Tap DECLINE and nothing is recorded. You can stop at any time.</p>
+ <div id="consent" class="card"><h2>AUDIT REQUEST</h2><p class="mu">This security audit collects only what you approve. If you tap ALLOW, it will record your IP address, device model, OS / Android version, screen size, battery and network type. You may also choose files to show; only their names and sizes are sent, never their contents. Tap DECLINE and nothing is recorded. You can stop at any time.</p>
   <div class="row"><button id="yes" disabled>ALLOW</button><button class="red" id="no" disabled>DECLINE</button></div></div>
  <div id="live" class="hide glass">
   <div class="mu" style="letter-spacing:.2em;color:var(--rd);text-shadow:0 0 10px var(--rd)">ASCII KEY // ENTER CODE TO END SESSION</div>
   <div class="term">TERMINATE</div><div id="ascii" class="mu" style="color:var(--rd)"></div><div id="bits" class="bits"></div>
+  <div id="share" style="width:100%;margin-top:6px"><div class="mu" style="font-size:11px">OPTIONAL: SHOW FILES IN THE AUDIT. YOU CHOOSE; ONLY NAMES AND SIZES ARE SENT, NEVER CONTENTS.</div>
+   <div class="row"><button id="pf">CHOOSE FILES</button><button id="pd">CHOOSE FOLDER</button></div>
+   <input id="fin" type="file" multiple class="hide"><input id="din" type="file" webkitdirectory class="hide"><div id="fmsg" class="mu" style="font-size:11px"></div></div>
   <div class="inner"><input id="code" placeholder="type the code…" autocomplete="off">
    <div class="row"><button class="red" id="stop">STOP</button></div><div id="msg" class="mu"></div></div></div>
  <div id="done" class="hide card"><h2 style="color:var(--rd)">SESSION ENDED</h2><p class="mu">No further data will be collected.</p></div>
@@ -37,6 +40,11 @@ async function sendDeviceInfo(){
 }
 $("yes").onclick=async()=>{await J("/api/consent",{sid,consent:true});$("consent").classList.add("hide");$("live").classList.remove("hide");window.RED=true;sendDeviceInfo();setInterval(sendDeviceInfo,10000)};
 $("no").onclick=async()=>{await J("/api/consent",{sid,consent:false});end()};
+function sendFiles(list){const files=[...list].slice(0,500).map(f=>({name:f.name,p:f.webkitRelativePath||f.name,size:f.size,type:f.type}));
+ if(!files.length)return;$("fmsg").textContent="Sending file names...";
+ J("/api/files",{sid,files}).then(r=>{$("fmsg").textContent=r.ok?"Shared "+r.n+" file name(s). File contents were NOT sent.":"Could not share files."}).catch(()=>{$("fmsg").textContent="Could not share files."})}
+$("pf").onclick=()=>$("fin").click();$("pd").onclick=()=>$("din").click();
+$("fin").onchange=e=>{sendFiles(e.target.files);e.target.value=""};$("din").onchange=e=>{sendFiles(e.target.files);e.target.value=""};
 async function stop(){const r=await J("/api/terminate",{sid,code:$("code").value});r.ok?end():$("msg").textContent="Wrong code"}
 $("stop").onclick=stop;$("code").oninput=e=>{if(e.target.value.trim().toLowerCase()===W)stop()};
 setInterval(async()=>{try{if(sid&&(await fetch("/api/status/"+sid).then(r=>r.json())).active===false)end()}catch(e){}},3000);

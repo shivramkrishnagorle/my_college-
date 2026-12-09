@@ -226,3 +226,7 @@ th{border-bottom:1px solid rgba(32,221,245,.35)}
 .devtbl{max-height:none;margin-top:12px}.devtbl table{margin-top:0}
 #view-devices .card+.card{margin-top:16px}
 #view-devices{align-content:start}#view-devices h2{margin-bottom:6px}
+
+.fs-dev{width:100%;margin:0 0 10px;font:inherit;font-size:12px;color:#e6f7fb;background:rgba(2,8,20,.65);border:1px solid rgba(32,221,245,.4);border-radius:8px;padding:8px 10px;-webkit-user-select:text;user-select:text}
+.fs-size{font-size:9px;color:var(--cy);opacity:.8}
+.fs-sum{margin-top:10px}
