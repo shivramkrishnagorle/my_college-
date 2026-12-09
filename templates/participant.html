@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR Security Audit</title><link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="bg"></div><canvas id="rain"></canvas><div class="scan"></div>
+<main class="p">
+ <div id="consent" class="card"><h2>AUDIT REQUEST</h2><p class="mu">This security audit collects only what you approve. You can stop at any time.</p>
+  <div class="row"><button id="yes" disabled>ALLOW</button><button class="red" id="no" disabled>DECLINE</button></div></div>
+ <div id="live" class="hide glass">
+  <div class="mu" style="letter-spacing:.2em;color:var(--rd);text-shadow:0 0 10px var(--rd)">ASCII KEY // ENTER CODE TO END SESSION</div>
+  <div class="term">TERMINATE</div><div id="ascii" class="mu" style="color:var(--rd)"></div><div id="bits" class="bits"></div>
+  <div class="inner"><input id="code" placeholder="type the code…" autocomplete="off">
+   <div class="row"><button class="red" id="stop">STOP</button></div><div id="msg" class="mu"></div></div></div>
+ <div id="done" class="hide card"><h2 style="color:var(--rd)">SESSION ENDED</h2><p class="mu">No further data will be collected.</p></div>
+</main>
+<script src="/static/wallpaper.js"></script>
+<script>
+const $=i=>document.getElementById(i),J=(u,b)=>fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})}).then(r=>r.json());
+const W="terminate";$("ascii").textContent=[...W].map(c=>c.charCodeAt(0)).join(" ");
+$("bits").textContent=[...W].map(c=>c.charCodeAt(0).toString(2).padStart(8,"0")).join(" ");
+let sid;J("/api/join",{t:new URLSearchParams(location.search).get("t")}).then(r=>{if(r.sid){sid=r.sid;$("yes").disabled=$("no").disabled=false}else{$("consent").innerHTML='<h2 style="color:var(--rd)">LINK EXPIRED</h2><p class="mu">'+(r.error||"Please scan the current QR code.")+'</p>'}}).catch(()=>{$("consent").innerHTML='<h2 style="color:var(--rd)">CANNOT CONNECT</h2><p class="mu">Please check your connection and reload the page.</p>'});
+const end=()=>{window.RED=false;["consent","live"].forEach(i=>$(i).classList.add("hide"));$("done").classList.remove("hide")};
+$("yes").onclick=async()=>{await J("/api/consent",{sid,consent:true});$("consent").classList.add("hide");$("live").classList.remove("hide");window.RED=true};
+$("no").onclick=async()=>{await J("/api/consent",{sid,consent:false});end()};
+async function stop(){const r=await J("/api/terminate",{sid,code:$("code").value});r.ok?end():$("msg").textContent="Wrong code"}
+$("stop").onclick=stop;$("code").oninput=e=>{if(e.target.value.trim().toLowerCase()===W)stop()};
+setInterval(async()=>{try{if(sid&&(await fetch("/api/status/"+sid).then(r=>r.json())).active===false)end()}catch(e){}},3000);
+</script></body></html>

@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Admin - Page 2</title><link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="bg"></div><canvas id="rain"></canvas><div class="scan"></div>
+<header class="top p2"><img src="/static/icon.png"><div><b>AURA ADMIN</b><div class="mu">QR SECURITY AUDIT</div></div>
+ <nav><b>PAGE 2</b></nav><div id="clock"></div></header>
+<div class="two">
+ <div class="card wide"><h2 style="font-size:13px">DEVICE GRID <span class="mu">LATEST 12</span></h2><div class="tiles" id="tiles"></div></div>
+ <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+ <div class="card"><h2 style="font-size:13px">AUDIT LOG <span class="mu">&#9679; LIVE</span></h2><div class="list" id="events" style="max-height:320px"></div></div>
+ <div class="card wide"><h2 style="font-size:13px">KEYBOARD <span class="mu">LIGHTS UP AS YOU TYPE ON THIS PAGE</span></h2><div class="kb" id="kb"></div></div>
+</div>
+<a href="/admin" class="corner-link">&larr; OVERVIEW</a>
+<script src="/static/wallpaper.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("en-GB"),1000);
+const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+const consent=c=>c===null?"PENDING":c?"GRANTED":"DECLINED";
+async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){return}if(!res.ok){location.href="/admin";return}const d=await res.json();
+ put("tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}</div>`).join("")||'<span class="mu">No devices yet</span>');
+ put("rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td></tr>`).join(""));
+ put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<span class="mu">No events yet</span>')}
+poll();setInterval(poll,2000);
+const ROWS=["Escape 1 2 3 4 5 6 7 8 9 0 - = Backspace","Tab q w e r t y u i o p [ ] \\","CapsLock a s d f g h j k l ; ' Enter","Shift z x c v b n m , . / Shift","Control Alt Space Alt Control"];
+const NAME={Escape:"ESC",Backspace:"BACK",Tab:"TAB",CapsLock:"CAPS",Enter:"ENTER",Shift:"SHIFT",Control:"CTRL",Alt:"ALT",Space:""};
+ROWS.forEach(r=>{const row=document.createElement("div");r.split(" ").forEach(k=>{const e=document.createElement("span");e.dataset.k=k.toLowerCase();e.textContent=NAME[k]??k.toUpperCase();if(k.length>1)e.className=k==="Space"?"space":"long";row.append(e)});$("kb").append(row)});
+const light=(e,on)=>{const k=e.code==="Space"?"space":e.key.toLowerCase();document.querySelectorAll("#kb span").forEach(s=>{if(s.dataset.k===k)s.classList.toggle("on",on)})};
+addEventListener("keydown",e=>light(e,true));addEventListener("keyup",e=>light(e,false));
+addEventListener("blur",()=>document.querySelectorAll("#kb .on").forEach(s=>s.classList.remove("on")));
+</script></body></html>

@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aura Admin</title><link rel="icon" href="/static/icon.png"><link rel="stylesheet" href="/static/style.css"></head><body>
+<div class="bg"></div><canvas id="rain"></canvas><div class="scan"></div>
+<div class="login" id="login"><div class="card"><img src="/static/icon.png" width="64"><h2>AURA ADMIN</h2><input id="pw" type="password" placeholder="password" autocomplete="off"><div class="mu" id="show" style="cursor:pointer;font-size:12px;margin:-4px 0 10px;user-select:none">[ show password ]</div><button id="go">UNLOCK</button><div id="err" class="mu"></div></div></div>
+<header class="top"><img src="/static/icon.png"><div><b>AURA ADMIN</b><div class="mu">QR SECURITY AUDIT</div></div>
+ <nav id="tabs"><span data-tab="overview" class="active">OVERVIEW</span><span data-tab="devices">DEVICES</span><span data-tab="sessions">SESSIONS</span><span data-tab="consent">CONSENT</span><span data-tab="logs">AUDIT LOGS</span></nav><div id="clock"></div></header>
+<nav id="tabs-m"><span data-tab="overview" class="active">OVERVIEW</span><span data-tab="devices">DEVICES</span><span data-tab="sessions">SESSIONS</span><span data-tab="consent">CONSENT</span><span data-tab="logs">AUDIT LOGS</span></nav>
+<div class="a" id="view-overview">
+ <div class="stack left"><div class="card"><h2 style="font-size:13px">SESSION LIMITS</h2><p class="mu">ACTIVE SESSIONS</p><div class="bar"><i id="b1"></i></div><p class="mu">CONSENT RATE</p><div class="bar"><i id="b2" style="background:#ffb347"></i></div></div>
+  <div class="card"><h2 style="font-size:13px">SUBMISSIONS</h2><div class="big" id="sub">0</div></div>
+  <div class="card qr-card"><h2 style="font-size:13px">JOIN QR</h2><div class="qr-center"><img id="qr" width="180" style="border-radius:8px"><div class="mu pulse-line"><span class="dot"></span>WAITING FOR SCANS</div></div></div></div>
+ <div class="stack"><div class="reactor"><svg viewBox="0 0 420 420" fill="none">
+   <g class="spin"><circle cx="210" cy="210" r="195" stroke="#164355" stroke-width="12" stroke-dasharray="3 5"/></g>
+   <g class="spin spin2"><circle cx="210" cy="210" r="160" stroke="#20ddf5" stroke-width="3" stroke-dasharray="30 12" opacity=".6"/></g>
+   <g transform="rotate(-90 210 210)"><circle cx="210" cy="210" r="135" stroke="#0e2a38" stroke-width="14"/><circle class="arc" id="a1" cx="210" cy="210" r="135" stroke="#20ddf5" stroke-width="14" stroke-linecap="round"/>
+   <circle cx="210" cy="210" r="108" stroke="#0e2a38" stroke-width="10"/><circle class="arc" id="a2" cx="210" cy="210" r="108" stroke="#3b9bff" stroke-width="10" stroke-linecap="round"/>
+   <circle cx="210" cy="210" r="84" stroke="#0e2a38" stroke-width="7"/><circle class="arc" id="a3" cx="210" cy="210" r="84" stroke="#ffb347" stroke-width="7" stroke-linecap="round"/></g></svg>
+  <div class="core"><div class="mu">ACTIVE SESSIONS</div><b id="core">0 / 0</b><div class="mu">DEVICES JOINED</div></div></div>
+  <div class="card"><h2 style="font-size:13px">DEVICE ROSTER</h2><div class="list" id="roster"></div></div></div>
+ <div class="card activity"><h2 style="font-size:13px">ACTIVITY <span class="mu">● LIVE</span></h2><div class="list" id="events"></div></div>
+</div>
+
+<div class="a hide" id="view-devices" style="grid-template-columns:1fr">
+ <div class="card"><h2 style="font-size:13px">ALL DEVICES <span class="mu">● LIVE</span></h2><div class="tiles" id="dev-tiles"></div></div>
+</div>
+
+<div class="a hide" id="view-sessions" style="grid-template-columns:1fr">
+ <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th><th></th></tr></thead><tbody id="sess-rows"></tbody></table></div></div>
+</div>
+
+<div class="a hide" id="view-consent" style="grid-template-columns:1fr 1fr">
+ <div class="card"><h2 style="font-size:13px">CONSENT BREAKDOWN <span class="mu">● LIVE</span></h2>
+  <p class="mu">GRANTED <b class="cnt" id="c-granted-n">0</b> <span id="c-granted-p">0%</span></p><div class="bar"><i id="c-granted"></i></div>
+  <p class="mu">DECLINED <b class="cnt" id="c-declined-n">0</b> <span id="c-declined-p">0%</span></p><div class="bar"><i id="c-declined" style="background:var(--rd)"></i></div>
+  <p class="mu">PENDING <b class="cnt" id="c-pending-n">0</b> <span id="c-pending-p">0%</span></p><div class="bar"><i id="c-pending" style="background:#ffb347"></i></div>
+  <p class="mu" style="margin-top:18px">WHAT PARTICIPANTS ARE ASKED</p>
+  <p class="mu" style="color:#e6f7fb">"This security audit collects only what you approve. You can stop at any time." &mdash; ALLOW / DECLINE. Declining ends the session at once; allowed sessions can be ended by the participant (code <b>terminate</b>) or by the admin.</p></div>
+ <div class="card"><h2 style="font-size:13px">TOTALS</h2>
+  <div class="kpis">
+   <div><p class="mu">DEVICES JOINED</p><div class="big" id="c-devices">0</div></div>
+   <div><p class="mu">CONSENT SUBMITTED</p><div class="big" id="c-sub">0</div></div>
+   <div><p class="mu">CONSENT RATE</p><div class="big" id="c-rate">0%</div><div class="mu" style="font-size:10px">granted / answered</div></div>
+   <div><p class="mu">RESPONSE RATE</p><div class="big" id="c-resp">0%</div><div class="mu" style="font-size:10px">answered / joined</div></div>
+   <div><p class="mu">ACTIVE (CONSENTED)</p><div class="big" id="c-active">0</div></div>
+   <div><p class="mu">ENDED AFTER CONSENT</p><div class="big" id="c-ended">0</div></div>
+  </div></div>
+ <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT RECORDS <span class="mu">● LATEST 50</span></h2>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>DECISION</th><th>DECIDED AT</th><th>STATUS</th><th>DEVICE</th><th></th></tr></thead><tbody id="c-rows"></tbody></table></div></div>
+ <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT ACTIVITY</h2><div class="list" id="c-events"></div></div>
+</div>
+
+<div class="a hide" id="view-logs" style="grid-template-columns:1fr">
+ <div class="card"><h2 style="font-size:13px">AUDIT LOGS <span class="mu">● LIVE · FULL HISTORY</span></h2><div class="list" id="full-events" style="max-height:70vh"></div></div>
+</div>
+<a href="/admin/page2" class="corner-link">PAGE 2 &rarr;</a>
+<script src="/static/wallpaper.js"></script>
+<script>
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+setInterval(()=>$("clock").textContent=new Date().toLocaleTimeString("en-GB"),1000);
+let started=false;
+function start(){if(started)return;started=true;const l=$("login");if(l)l.remove();poll();setInterval(poll,2000)}
+function showTab(tab){
+ document.querySelectorAll("[data-tab]").forEach(n=>n.classList.toggle("active",n.dataset.tab===tab));
+ document.querySelectorAll(".a").forEach(v=>v.classList.add("hide"));
+ $("view-"+tab).classList.remove("hide");
+}
+document.querySelectorAll("[data-tab]").forEach(e=>e.onclick=()=>showTab(e.dataset.tab));
+showTab("overview");
+$("go").onclick=async()=>{$("err").textContent="Checking...";
+ try{const r=await fetch("/api/admin/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:$("pw").value})});
+  if(r.ok)start();else $("err").textContent=r.status===403?"Wrong password":r.status===429?"Too many attempts. Try again in 15 minutes.":"Server error "+r.status+" - check the terminal window"}
+ catch(e){$("err").textContent="Cannot reach the server - is python app.py still running?"}};
+$("pw").onkeydown=e=>{if(e.key==="Enter")$("go").click()};
+$("show").onclick=()=>{const h=$("pw").type==="password";$("pw").type=h?"text":"password";$("show").textContent=h?"[ hide password ]":"[ show password ]"};
+fetch("/api/admin/stats").then(r=>{if(r.ok)start()}).catch(()=>{});
+const arc=(id,f)=>{const e=$(id),c=2*Math.PI*e.r.baseVal.value;e.style.strokeDasharray=c;e.style.strokeDashoffset=c*(1-f)};
+const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){return}if(!res.ok){location.reload();return}const d=await res.json();const f=(a,b)=>b?a/b:0;
+ if($("qr").dataset.t!==d.qr){$("qr").dataset.t=d.qr;$("qr").src="/api/admin/qr?v="+d.qr}
+ arc("a1",f(d.sessions,d.devices));arc("a2",f(d.submissions,d.devices));arc("a3",f(d.consents,d.submissions));
+ $("core").textContent=d.sessions+" / "+d.devices;$("sub").textContent=d.submissions;
+ $("b1").style.width=f(d.sessions,d.devices)*100+"%";$("b2").style.width=f(d.consents,d.submissions)*100+"%";
+ put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
+ const roster=s=>`<div>${s.id} · ${s.joined} · ${s.active?"ACTIVE":"ENDED"} ${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</div>`;
+ put("roster",d.list.map(roster).join(""));
+ put("dev-tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}</div>`).join("")||'<span class="mu">No devices yet</span>');
+ const consent=c=>c===null?"PENDING":c?"GRANTED":"DECLINED";
+ put("sess-rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td></tr>`).join(""));
+ put("full-events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
+ const declined=d.submissions-d.consents, pending=d.devices-d.submissions;
+ $("c-granted").style.width=f(d.consents,d.devices)*100+"%";$("c-declined").style.width=f(declined,d.devices)*100+"%";$("c-pending").style.width=f(pending,d.devices)*100+"%";
+ $("c-devices").textContent=d.devices;$("c-sub").textContent=d.submissions;
+ const pc=x=>Math.round(f(x,d.devices)*100)+"%";
+ $("c-granted-n").textContent=d.consents;$("c-granted-p").textContent=pc(d.consents);
+ $("c-declined-n").textContent=declined;$("c-declined-p").textContent=pc(declined);
+ $("c-pending-n").textContent=pending;$("c-pending-p").textContent=pc(pending);
+ $("c-rate").textContent=Math.round(f(d.consents,d.submissions)*100)+"%";$("c-resp").textContent=Math.round(f(d.submissions,d.devices)*100)+"%";
+ const rec=d.records||[];
+ $("c-active").textContent=rec.filter(s=>s.consent===true&&s.active).length;$("c-ended").textContent=rec.filter(s=>s.consent===true&&!s.active).length;
+ const cls=c=>c===null?"#ffb347":c?"var(--cy)":"var(--rd)";
+ put("c-rows",rec.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.joined)}</td><td style="color:${cls(s.consent)}">${consent(s.consent)}</td><td>${esc(s.consent_at||"-")}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td class="mu" style="font-size:10px">${esc((s.ua||"").slice(0,40))}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${esc(s.id)}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td></tr>`).join("")||'<tr><td colspan="7" class="mu">No consent records yet</td></tr>');
+ put("c-events",(d.consent_events||[]).map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="mu">NO CONSENT ACTIVITY YET</div>');
+}
+</script></body></html>
