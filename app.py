@@ -167,7 +167,7 @@ def delete(sid):
 @admin_only
 def clear_logs():
     with LOCK:
-        EVENTS.clear(); log("Audit log cleared by admin")
+        EVENTS.clear()
     return jsonify(ok=True)
 
 
