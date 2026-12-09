@@ -155,6 +155,14 @@ def end(sid):
     return jsonify(ok=True)
 
 
+@app.post("/api/admin/delete/<sid>")
+@admin_only
+def delete(sid):
+    with LOCK:
+        if sid in SESSIONS: del SESSIONS[sid]; log(f"{sid} deleted by admin")
+    return jsonify(ok=True)
+
+
 @app.get("/api/admin/qr")
 @admin_only
 def qr():

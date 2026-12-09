@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
 # QR Security Audit - Web Edition
 
 ## Starting the app (Windows)
@@ -24,9 +22,3 @@ ADMIN_PASSWORD='your-password' python app.py
 
 ## Hosting online (Procfile / gunicorn)
 Set these environment variables: `ADMIN_PASSWORD`, `SECRET_KEY`, `COOKIE_SECURE=1` (HTTPS), `TRUST_PROXY=1` (behind a proxy). `QR_URL` is optional - the QR uses the address you opened the admin page on. Keep a single worker (the Procfile does) because state is in memory.
-=======
-# my_college-
->>>>>>> 845e146c35b1e7d79f2f0febd626cb18944d0b09
-=======
-# my_college-
->>>>>>> ab947b81cc593824f8d8fcdbd717b857c70d57ea

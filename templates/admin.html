@@ -25,7 +25,7 @@
 </div>
 
 <div class="a hide" id="view-sessions" style="grid-template-columns:1fr">
- <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th><th></th></tr></thead><tbody id="sess-rows"></tbody></table></div></div>
+ <div class="card"><h2 style="font-size:13px">SESSION RECORDS</h2><div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>CONSENT</th><th>STATUS</th><th></th><th></th></tr></thead><tbody id="sess-rows"></tbody></table></div></div>
 </div>
 
 <div class="a hide" id="view-consent" style="grid-template-columns:1fr 1fr">
@@ -45,7 +45,7 @@
    <div><p class="mu">ENDED AFTER CONSENT</p><div class="big" id="c-ended">0</div></div>
   </div></div>
  <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT RECORDS <span class="mu">● LATEST 50</span></h2>
-  <div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>DECISION</th><th>DECIDED AT</th><th>STATUS</th><th>DEVICE</th><th></th></tr></thead><tbody id="c-rows"></tbody></table></div></div>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>DECISION</th><th>DECIDED AT</th><th>STATUS</th><th>DEVICE</th><th></th><th></th></tr></thead><tbody id="c-rows"></tbody></table></div></div>
  <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT ACTIVITY</h2><div class="list" id="c-events"></div></div>
 </div>
 
@@ -76,17 +76,18 @@ $("show").onclick=()=>{const h=$("pw").type==="password";$("pw").type=h?"text":"
 fetch("/api/admin/stats").then(r=>{if(r.ok)start()}).catch(()=>{});
 const arc=(id,f)=>{const e=$(id),c=2*Math.PI*e.r.baseVal.value;e.style.strokeDasharray=c;e.style.strokeDashoffset=c*(1-f)};
 const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+const delbtn=id=>`<button onclick="if(confirm('Delete this device?'))fetch('/api/admin/delete/${id}',{method:'POST'}).then(poll)" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd)">DEL</button>`;
 async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){return}if(!res.ok){location.reload();return}const d=await res.json();const f=(a,b)=>b?a/b:0;
  if($("qr").dataset.t!==d.qr){$("qr").dataset.t=d.qr;$("qr").src="/api/admin/qr?v="+d.qr}
  arc("a1",f(d.sessions,d.devices));arc("a2",f(d.submissions,d.devices));arc("a3",f(d.consents,d.submissions));
  $("core").textContent=d.sessions+" / "+d.devices;$("sub").textContent=d.submissions;
  $("b1").style.width=f(d.sessions,d.devices)*100+"%";$("b2").style.width=f(d.consents,d.submissions)*100+"%";
  put("events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
- const roster=s=>`<div>${s.id} · ${s.joined} · ${s.active?"ACTIVE":"ENDED"} ${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</div>`;
+ const roster=s=>`<div>${s.id} · ${s.joined} · ${s.active?"ACTIVE":"ENDED"} ${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""} ${delbtn(s.id)}</div>`;
  put("roster",d.list.map(roster).join(""));
- put("dev-tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}</div>`).join("")||'<span class="mu">No devices yet</span>');
+ put("dev-tiles",d.list.map(s=>`<div class="tile ${s.active?"":"off"}"><b>${s.id}</b><br>${s.active?"ACTIVE":"ENDED"}<br>${delbtn(s.id)}</div>`).join("")||'<span class="mu">No devices yet</span>');
  const consent=c=>c===null?"PENDING":c?"GRANTED":"DECLINED";
- put("sess-rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td></tr>`).join(""));
+ put("sess-rows",d.list.map(s=>`<tr><td>${s.id}</td><td>${s.joined}</td><td>${consent(s.consent)}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${s.id}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td><td>${delbtn(s.id)}</td></tr>`).join(""));
  put("full-events",d.events.map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="empty-state"><span class="radar"></span><div class="mu">NO EVENTS YET</div><div class="mu" style="font-size:11px;opacity:.7">Device activity will appear here</div></div>');
  const declined=d.submissions-d.consents, pending=d.devices-d.submissions;
  $("c-granted").style.width=f(d.consents,d.devices)*100+"%";$("c-declined").style.width=f(declined,d.devices)*100+"%";$("c-pending").style.width=f(pending,d.devices)*100+"%";
@@ -99,7 +100,7 @@ async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){r
  const rec=d.records||[];
  $("c-active").textContent=rec.filter(s=>s.consent===true&&s.active).length;$("c-ended").textContent=rec.filter(s=>s.consent===true&&!s.active).length;
  const cls=c=>c===null?"#ffb347":c?"var(--cy)":"var(--rd)";
- put("c-rows",rec.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.joined)}</td><td style="color:${cls(s.consent)}">${consent(s.consent)}</td><td>${esc(s.consent_at||"-")}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td class="mu" style="font-size:10px">${esc((s.ua||"").slice(0,40))}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${esc(s.id)}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td></tr>`).join("")||'<tr><td colspan="7" class="mu">No consent records yet</td></tr>');
+ put("c-rows",rec.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.joined)}</td><td style="color:${cls(s.consent)}">${consent(s.consent)}</td><td>${esc(s.consent_at||"-")}</td><td>${s.active?"ACTIVE":"ENDED"}</td><td class="mu" style="font-size:10px">${esc((s.ua||"").slice(0,40))}</td><td>${s.active?`<button onclick="fetch('/api/admin/end/${esc(s.id)}',{method:'POST'})" style="padding:2px 8px;font-size:10px">END</button>`:""}</td><td>${delbtn(s.id)}</td></tr>`).join("")||'<tr><td colspan="8" class="mu">No consent records yet</td></tr>');
  put("c-events",(d.consent_events||[]).map(e=>`<div><span>${esc(e.t)}</span> ${esc(e.m)}</div>`).join("")||'<div class="mu">NO CONSENT ACTIVITY YET</div>');
 }
 </script></body></html>
