@@ -230,3 +230,20 @@ th{border-bottom:1px solid rgba(32,221,245,.35)}
 .fs-dev{width:100%;margin:0 0 10px;font:inherit;font-size:12px;color:#e6f7fb;background:rgba(2,8,20,.65);border:1px solid rgba(32,221,245,.4);border-radius:8px;padding:8px 10px;-webkit-user-select:text;user-select:text}
 .fs-size{font-size:9px;color:var(--cy);opacity:.8}
 .fs-sum{margin-top:10px}
+
+/* many files: filesystem list scrolls inside a fixed-height box; keyboard keys never stretch */
+.fskb{align-items:start}
+.fskb-fs .fs-grid{max-height:340px;overflow-y:auto;overflow-x:hidden;padding-right:6px;scrollbar-width:thin;scrollbar-color:rgba(32,221,245,.5) transparent}
+.fskb-fs .fs-grid::-webkit-scrollbar{width:6px}.fskb-fs .fs-grid::-webkit-scrollbar-thumb{background:rgba(32,221,245,.5);border-radius:3px}
+.kb{flex:none}
+.kb div{flex:none;height:46px;margin:0}
+.kb span{min-height:0;height:100%}
+@media(max-width:900px){.kb div{height:38px}}
+@media(max-width:600px){.kb div{height:30px}}
+
+.kb-text{display:block;width:100%;margin:0 0 12px;resize:vertical;min-height:84px;max-height:220px;font:inherit;font-size:13px;line-height:1.5;color:#e6f7fb;
+ background:rgba(2,8,20,.6);border:1px solid rgba(32,221,245,.4);border-radius:10px;padding:12px 14px;outline:0;-webkit-user-select:text;user-select:text;
+ transition:.2s;box-shadow:inset 0 0 14px rgba(32,221,245,.06)}
+.kb-text::placeholder{color:var(--mu)}
+.kb-text:focus{border-color:var(--cy);box-shadow:0 0 14px rgba(32,221,245,.35),inset 0 0 14px rgba(32,221,245,.08)}
+.fs-grid>.mu{grid-column:1/-1}
