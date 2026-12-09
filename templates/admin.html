@@ -17,7 +17,7 @@
    <circle cx="210" cy="210" r="84" stroke="#0e2a38" stroke-width="7"/><circle class="arc" id="a3" cx="210" cy="210" r="84" stroke="#ffb347" stroke-width="7" stroke-linecap="round"/></g></svg>
   <div class="core"><div class="mu">ACTIVE SESSIONS</div><b id="core">0 / 0</b><div class="mu">DEVICES JOINED</div></div></div>
   <div class="card"><h2 style="font-size:13px">DEVICE ROSTER</h2><div class="list" id="roster"></div></div></div>
- <div class="card activity"><h2 style="font-size:13px">ACTIVITY <span class="mu">● LIVE</span></h2><div class="list" id="events"></div></div>
+ <div class="card activity"><h2 style="font-size:13px">ACTIVITY <span class="mu">● LIVE</span> <button onclick="clearLogs()" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd);float:right">CLEAR</button></h2><div class="list" id="events"></div></div>
 </div>
 
 <div class="a hide" id="view-devices" style="grid-template-columns:1fr">
@@ -46,11 +46,11 @@
   </div></div>
  <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT RECORDS <span class="mu">● LATEST 50</span></h2>
   <div class="scroll"><table><thead><tr><th>ID</th><th>JOINED</th><th>DECISION</th><th>DECIDED AT</th><th>STATUS</th><th>DEVICE</th><th></th><th></th></tr></thead><tbody id="c-rows"></tbody></table></div></div>
- <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT ACTIVITY</h2><div class="list" id="c-events"></div></div>
+ <div class="card" style="grid-column:1/-1"><h2 style="font-size:13px">CONSENT ACTIVITY <button onclick="clearLogs()" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd);float:right">CLEAR</button></h2><div class="list" id="c-events"></div></div>
 </div>
 
 <div class="a hide" id="view-logs" style="grid-template-columns:1fr">
- <div class="card"><h2 style="font-size:13px">AUDIT LOGS <span class="mu">● LIVE · FULL HISTORY</span></h2><div class="list" id="full-events" style="max-height:70vh"></div></div>
+ <div class="card"><h2 style="font-size:13px">AUDIT LOGS <span class="mu">● LIVE · FULL HISTORY</span> <button onclick="clearLogs()" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd);float:right">CLEAR</button></h2><div class="list" id="full-events" style="max-height:70vh"></div></div>
 </div>
 <a href="/admin/page2" class="corner-link">PAGE 2 &rarr;</a>
 <script src="/static/wallpaper.js"></script>
@@ -77,6 +77,7 @@ fetch("/api/admin/stats").then(r=>{if(r.ok)start()}).catch(()=>{});
 const arc=(id,f)=>{const e=$(id),c=2*Math.PI*e.r.baseVal.value;e.style.strokeDasharray=c;e.style.strokeDashoffset=c*(1-f)};
 const put=(id,h)=>{const e=$(id);if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
 const delbtn=id=>`<button onclick="if(confirm('Delete this device?'))fetch('/api/admin/delete/${id}',{method:'POST'}).then(poll)" style="padding:2px 8px;font-size:10px;color:var(--rd);border-color:var(--rd)">DEL</button>`;
+function clearLogs(){if(confirm("Clear all activity and audit logs? This cannot be undone."))fetch("/api/admin/clear-logs",{method:"POST"}).then(poll)}
 async function poll(){let res;try{res=await fetch("/api/admin/stats")}catch(e){return}if(!res.ok){location.reload();return}const d=await res.json();const f=(a,b)=>b?a/b:0;
  if($("qr").dataset.t!==d.qr){$("qr").dataset.t=d.qr;$("qr").src="/api/admin/qr?v="+d.qr}
  arc("a1",f(d.sessions,d.devices));arc("a2",f(d.submissions,d.devices));arc("a3",f(d.consents,d.submissions));

@@ -163,6 +163,14 @@ def delete(sid):
     return jsonify(ok=True)
 
 
+@app.post("/api/admin/clear-logs")
+@admin_only
+def clear_logs():
+    with LOCK:
+        EVENTS.clear(); log("Audit log cleared by admin")
+    return jsonify(ok=True)
+
+
 @app.get("/api/admin/qr")
 @admin_only
 def qr():
